@@ -116,9 +116,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .rpt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
 .rpt b{color:var(--yellow);font-size:12px}.rpt span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rpb button{width:32px;height:32px;border-radius:50%;flex-shrink:0}.rpb button:hover{background:var(--line)}
+/* banner unduh aplikasi */
+#kbn{position:fixed;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:10px;max-width:94vw;padding:6px 8px 6px 12px;border-radius:999px;background:#0b0907;border:1px solid var(--yellow);box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#kbn img{width:22px;height:22px;border-radius:5px;object-fit:cover;flex-shrink:0}
+#kbt{font-size:13px;font-weight:700;color:#fff;min-width:0}
+#kbd{background:var(--yellow);color:#1a0d00;font-weight:800;font-size:12.5px;letter-spacing:.5px;padding:8px 14px;border-radius:999px;flex-shrink:0}
+#kbx{width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:16px;flex-shrink:0}
+#kbx:hover{background:var(--line)}
 </style>
 </head>
 <body>
+<div id="kbn" role="region" aria-label="Unduh aplikasi"><img src="icon-192.png" alt=""><span id="kbt">Aplikasi KYCODING</span><button id="kbd">DOWNLOAD</button><button id="kbx" aria-label="Tutup">✕</button></div>
 <div id="intro" role="presentation" aria-label="Selamat datang Alika">
   <canvas id="emb"></canvas><div class="ln"></div>
   <div id="icode"></div>
@@ -543,6 +551,22 @@ addEventListener("pointerdown",()=>{
   ac();
   try{if("Notification" in window&&Notification.permission==="default"){const p=Notification.requestPermission();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
 },{once:true});
+
+/* ---------- banner unduh aplikasi ---------- */
+(function(){
+  const bn=$("kbn"),tx=$("kbt"),def=tx.textContent;let dp=null,tm=null;
+  const st=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  let cl=false;try{cl=sessionStorage.getItem("ky_bn")==="1"}catch(e){}
+  if(!st&&!cl)bn.style.display="flex";
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
+  addEventListener("appinstalled",()=>{bn.style.display="none"});
+  $("kbx").onclick=()=>{bn.style.display="none";try{sessionStorage.setItem("ky_bn","1")}catch(e){}};
+  $("kbd").onclick=async()=>{
+    if(dp){const p=dp;dp=null;try{p.prompt();await p.userChoice}catch(e){}return}
+    tx.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?"Ketuk Bagikan, lalu Tambah ke Layar Utama":"Buka menu browser, lalu pilih Instal aplikasi";
+    clearTimeout(tm);tm=setTimeout(()=>{tx.textContent=def},6000);
+  };
+})();
 
 /* ---------- intro ---------- */
 (function(){

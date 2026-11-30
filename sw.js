@@ -1,4 +1,4 @@
-const CACHE = "kycoding-v2";
+const CACHE = "kycoding-v3";
 const LOCAL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 const CDN = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",

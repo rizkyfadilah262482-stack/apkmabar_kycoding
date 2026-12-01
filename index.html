@@ -123,6 +123,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #kbd{background:var(--yellow);color:#1a0d00;font-weight:800;font-size:12.5px;letter-spacing:.5px;padding:8px 14px;border-radius:999px;flex-shrink:0}
 #kbx{width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:16px;flex-shrink:0}
 #kbx:hover{background:var(--line)}
+/* daftar chat tersimpan */
+#cl{width:100%;max-width:380px;display:flex;flex-direction:column;gap:2px}
+.ci{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:10px;cursor:pointer}
+.ci:hover{background:var(--panel2)}
+.cm{flex:1;min-width:0}.cn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw{font-size:11px;color:var(--muted);flex-shrink:0}
+.cx{width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:14px;flex-shrink:0}
+.cx:hover{background:var(--line)}
 </style>
 </head>
 <body>
@@ -153,6 +162,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <button class="btn alt" id="jn">Gabung ruangan</button>
       <div id="err" role="alert"></div>
     </div>
+    <div id="cl" aria-label="Daftar chat tersimpan"></div>
   </section>
 
   <section id="chat">
@@ -227,6 +237,49 @@ const ICE={iceServers:[
 ]};
 let sid=uid(),myPeerId="",otherPeer=null,friendOn=false,acked={},syncRefs=[];
 let mm={},replyTo=null,editId=null,menuId=null;
+/* daftar chat tersimpan (seperti WA) */
+let chats=[];
+try{chats=JSON.parse(localStorage.getItem("ky_chats")||"[]")}catch(e){}
+if(!Array.isArray(chats))chats=[];
+function saveChats(){try{localStorage.setItem("ky_chats",JSON.stringify(chats))}catch(e){}}
+function touchChat(k,o){
+  let c=chats.find(x=>x.code===k);
+  if(!c){c={code:k,name:"",last:"",ts:Date.now()};chats.push(c)}
+  Object.assign(c,o);
+  chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();
+}
+function renderChats(){
+  const l=$("cl");l.innerHTML="";
+  chats.forEach(c=>{
+    const d=document.createElement("div");d.className="ci";
+    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx" aria-label="Hapus dari daftar">✕</button>`;
+    d.onclick=e=>{
+      if(e.target.closest(".cx")){chats=chats.filter(x=>x!==c);saveChats();renderChats();return}
+      $("jc").value=c.code;joinRoom();
+    };
+    l.appendChild(d);
+  });
+}
+/* tetap aktif di latar belakang (chat & telepon) */
+let ka=null;
+function keepOn(){
+  try{
+    if(!ka){
+      const n=8000,v=new DataView(new ArrayBuffer(44+n));
+      const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+      w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);
+      for(let i=0;i<n;i++)v.setUint8(44+i,128);
+      ka=new Audio(URL.createObjectURL(new Blob([v],{type:"audio/wav"})));ka.loop=true;ka.volume=.01;
+    }
+    ka.play().catch(()=>{addEventListener("pointerdown",()=>{if(ready&&ka)ka.play().catch(()=>{})},{once:true})});
+    if("mediaSession" in navigator){
+      navigator.mediaSession.metadata=new MediaMetadata({title:"kycoding",artist:"Ruangan "+code});
+      navigator.mediaSession.playbackState="playing";
+      try{navigator.mediaSession.setActionHandler("pause",()=>{if(ka)ka.play().catch(()=>{})})}catch(e){}
+    }
+  }catch(e){}
+}
+function keepOff(){try{if(ka)ka.pause();if("mediaSession" in navigator)navigator.mediaSession.playbackState="none"}catch(e){}}
 function needDb(){if(db)return true;setErr("Tidak bisa terhubung ke server. Periksa internetmu lalu muat ulang halaman.");return false}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))])}
 function errMsg(e){
@@ -271,8 +324,10 @@ function showChat(host){
   $("lobby").style.display="none";$("chat").style.display="flex";
   $("rc").textContent=code;$("msgs").innerHTML="";els={};mm={};acked={};friendOn=false;loaded=false;clearBar();hideMenu();
   try{localStorage.setItem("ky_last",code)}catch(e){}
+  try{localStorage.setItem("ky_act",code)}catch(e){}
+  touchChat(code,{});
   sys(host?`Ruangan dibuat. Bagikan kode <b>${code}</b> ke temanmu. Ruangan ini hanya untuk 1 orang.`:"Terhubung ke ruangan <b>"+code+"</b>.");
-  initPeer();startSync();
+  initPeer();startSync();keepOn();
   $("inp").focus();
 }
 /* telepon (PeerJS) hanya dipakai untuk suara; chat, file, voice note lewat Firebase */
@@ -307,6 +362,7 @@ function onMembers(s){
   if(o){
     const first=!friendOn;friendOn=true;
     peerName=o.name||"Teman";otherPeer=o.peer||null;
+    touchChat(code,{name:peerName});
     $("hn").textContent=peerName;$("hav").className="av";$("hav").textContent=peerName[0].toUpperCase();
     setStatus(true);if(first)sys(esc(peerName)+" bergabung. Selamat chat!");
   }else{
@@ -318,7 +374,8 @@ function setStatus(on){
   $("hs").textContent=on?"online":"tidak terhubung";$("hs").className="st"+(on?" on":"");
 }
 function leave(){
-  endCall();stopRec(false);clearBar();hideMenu();
+  endCall();stopRec(false);clearBar();hideMenu();keepOff();
+  try{localStorage.removeItem("ky_act")}catch(e){}
   syncRefs.forEach(x=>{try{x[0].off(x[1],x[2])}catch(e){}});syncRefs=[];
   if(db&&code){const me=db.ref("rooms/"+code+"/members/"+cid);try{me.onDisconnect().cancel()}catch(e){}me.remove().catch(()=>{})}
   if(peer)try{peer.destroy()}catch(e){}
@@ -344,6 +401,7 @@ function onMsg(s){
     else m.t=v.t||"";
   }
   addMsg(m);
+  if(!m.del)touchChat(code,{last:(me?"Kamu: ":"")+snip(m),ts:m.ts});
   if(acked[id])tick(id);
   if(!me&&!acked[id])db.ref("rooms/"+code+"/acks/"+id).set(true).catch(()=>{});
   if(!me&&loaded&&!m.del){
@@ -522,6 +580,14 @@ $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
 $("mute").onclick=()=>{if(!localS)return;const t=localS.getAudioTracks()[0];t.enabled=!t.enabled;$("mute").textContent=t.enabled?"🎙":"🔇"};
 $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,l=$("logo");l.style.setProperty("--ry",x*30+"deg");l.style.setProperty("--rx",-y*22+"deg")});
 try{const lc=localStorage.getItem("ky_last");if(lc){$("rs").textContent="Lanjutkan ruangan "+lc;$("rs").style.display="block";$("rs").onclick=()=>{$("jc").value=lc;joinRoom()}}}catch(e){}
+renderChats();
+try{const act=localStorage.getItem("ky_act");if(act&&$("nick").value.trim()){$("jc").value=act;joinRoom()}}catch(e){}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||!ready)return;
+  if(ka&&ka.paused)ka.play().catch(()=>{});
+  ac();
+  const r=$("ra");if(call&&r.srcObject&&r.paused)r.play().catch(()=>{});
+});
 $("send").onclick=send;
 $("inp").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("inp").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,120)+"px"});

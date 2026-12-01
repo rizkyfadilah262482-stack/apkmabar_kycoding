@@ -627,7 +627,9 @@ addEventListener("pointerdown",()=>{
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
   addEventListener("appinstalled",()=>{bn.style.display="none"});
   $("kbx").onclick=()=>{bn.style.display="none";try{sessionStorage.setItem("ky_bn","1")}catch(e){}};
+  const DL_URL="";
   $("kbd").onclick=async()=>{
+    if(DL_URL){location.href=DL_URL;return}
     if(dp){const p=dp;dp=null;try{p.prompt();await p.userChoice}catch(e){}return}
     tx.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?"Ketuk Bagikan, lalu Tambah ke Layar Utama":"Buka menu browser, lalu pilih Instal aplikasi";
     clearTimeout(tm);tm=setTimeout(()=>{tx.textContent=def},6000);

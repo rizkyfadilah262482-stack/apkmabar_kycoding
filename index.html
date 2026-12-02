@@ -586,7 +586,16 @@ function playRemote(s){
   try{if(ka)ka.pause()}catch(e){}
   const ra=$("ra");ra.srcObject=s;ra.muted=false;ra.volume=1;
   ra.play().catch(()=>{toast("Ketuk layar untuk mengaktifkan suara.");addEventListener("pointerdown",()=>{ra.play().catch(()=>{})},{once:true})});
+  s.getAudioTracks().forEach(t=>{t.enabled=true});
   if(cStart)return;cStart=Date.now();
+  const c0=call;
+  setTimeout(async()=>{try{
+    if(!c0||call!==c0||!c0.peerConnection)return;
+    const st=await c0.peerConnection.getStats();let rx=0,tx=0;
+    st.forEach(x=>{if(x.type==="inbound-rtp"&&x.kind==="audio")rx+=x.bytesReceived||0;if(x.type==="outbound-rtp"&&x.kind==="audio")tx+=x.bytesSent||0});
+    if(!rx)toast(tx?"Suara teman tidak masuk. Jaringan/TURN bermasalah.":"Suaramu tidak terkirim. Periksa mikrofon.");
+    else if(ra.paused)ra.play().catch(()=>{});
+  }catch(e){}},6000);
   cT=setInterval(()=>{const d=Math.floor((Date.now()-cStart)/1000);$("ct").textContent="Terhubung "+String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},500);
 }
 async function startCall(){
@@ -698,7 +707,7 @@ addEventListener("pointerdown",()=>{
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
   addEventListener("appinstalled",()=>{bn.style.display="none"});
   $("kbx").onclick=()=>{bn.style.display="none";try{sessionStorage.setItem("ky_bn","1")}catch(e){}};
-  const DL_URL="https://www.mediafire.com/file/gp5c42ui2jv9y8k/_kycoding_20452845.aab/file";
+  const DL_URL="https://www.mediafire.com/file/1cfi91qhmtkvq3y/_kycoding_coding_20452845.apk/file";
   $("kbd").onclick=async()=>{
     if(DL_URL){location.href=DL_URL;return}
     if(dp){const p=dp;dp=null;try{p.prompt();await p.userChoice}catch(e){}return}

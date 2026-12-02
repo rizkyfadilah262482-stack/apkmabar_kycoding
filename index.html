@@ -151,13 +151,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </head>
 <body>
 <div id="kbn" role="region" aria-label="Unduh aplikasi"><img src="icon-192.png" alt=""><span id="kbt">Aplikasi KYCODING</span><button id="kbd">DOWNLOAD</button><button id="kbx" aria-label="Tutup">✕</button></div>
-<div id="intro" role="presentation" aria-label="Selamat datang PLAYER EPEP">
+<div id="intro" role="presentation" aria-label="Selamat datang Alika">
   <canvas id="emb"></canvas><div class="ln"></div>
   <div id="icode"></div>
   <div class="w1" id="w1" aria-hidden="true"></div>
   <div class="w2" id="w2" aria-hidden="true"></div>
   <div class="bar2"></div>
-  <div class="tag">Siap mabar?div>
+  <div class="tag">Siap mabar?</div>
   <button class="enter" id="enter">klik kalo mau mabar ▶</button>
 </div>
 <div class="app">
@@ -205,7 +205,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <div class="or">atau</div>
       <input class="field code" id="jc" maxlength="6" placeholder="KODE TEMAN" aria-label="Kode pertemanan teman">
       <button class="btn main" id="mk">Tambah teman</button>
-      <button class="btn alt" id="rs" style="display:none"></button>
       <button class="btn alt" id="apf">Profil saya</button>
       <button class="btn alt" id="alo">Keluar akun</button>
       <div id="err" role="alert"></div>
@@ -299,9 +298,47 @@ let sid=uid(),myPeerId="",otherPeer=null,friendOn=false,acked={},syncRefs=[];
 let mm={},replyTo=null,editId=null,menuId=null;
 /* daftar chat tersimpan (seperti WA) */
 let chats=[];
-try{chats=JSON.parse(localStorage.getItem("ky_chats")||"[]")}catch(e){}
+let friends={},frRef=null;
 if(!Array.isArray(chats))chats=[];
-function saveChats(){try{localStorage.setItem("ky_chats",JSON.stringify(chats))}catch(e){}}
+function saveChats(){try{localStorage.setItem("ky_chats_"+cid,JSON.stringify(chats))}catch(e){}}
+function loadChats(){
+  chats=[];
+  try{
+    let v=localStorage.getItem("ky_chats_"+cid);
+    if(v===null){v=localStorage.getItem("ky_chats");if(v!==null){localStorage.setItem("ky_chats_"+cid,v);localStorage.removeItem("ky_chats")}}
+    chats=JSON.parse(v||"[]");
+  }catch(e){}
+  if(!Array.isArray(chats))chats=[];
+}
+function saveFriend(k,room){
+  if(!db||!k||!room||friends[k])return;
+  db.ref("friends/"+cid+"/"+k).set({room:room,name:(peerName||"").slice(0,60),ts:Date.now()}).catch(()=>{});
+}
+function listenFriends(){
+  if(!db||frRef)return;
+  const r=db.ref("friends/"+cid);frRef=r;
+  r.on("value",s=>{
+    friends={};
+    s.forEach(c=>{const v=c.val();if(v&&typeof v.room==="string")friends[c.key]=v});
+    Object.keys(friends).forEach(k=>{
+      const f=friends[k],c=chats.find(x=>x.code===f.room);
+      if(!c)chats.push({code:f.room,name:f.name||"",last:"",ts:f.ts||Date.now()});
+      else{c.pending=false;if(!c.name&&f.name)c.name=f.name}
+    });
+    chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();
+  },()=>{});
+}
+function acceptFriend(k,v,r){
+  if(!db)return;
+  withTimeout(db.ref("rooms/"+k+"/meta/host").once("value"),12000).then(s=>{
+    const hu=s.val();if(typeof hu!=="string")throw{code:"nf"};
+    const t=Date.now(),me=(prof.name||$("nick").value.trim()||"Teman").slice(0,60),up={};
+    up["friends/"+cid+"/"+hu]={room:k,name:(v.name||"").slice(0,60),ts:t};
+    up["friends/"+hu+"/"+cid]={room:k,name:me,ts:t};
+    return withTimeout(db.ref().update(up),12000);
+  }).then(()=>{touchChat(k,{name:v.name||"",pending:false});r.child(k).remove().catch(()=>{});joinRoom(k)})
+  .catch(e=>toast(errMsg(e)));
+}
 function touchChat(k,o){
   let c=chats.find(x=>x.code===k);
   if(!c){c={code:k,name:"",last:"",ts:Date.now()};chats.push(c)}
@@ -310,13 +347,10 @@ function touchChat(k,o){
 }
 function renderChats(){
   const l=$("cl");l.innerHTML="";
-  chats.forEach(c=>{
+  chats.filter(c=>!c.pending).forEach(c=>{
     const d=document.createElement("div");d.className="ci";
-    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx" aria-label="Hapus dari daftar">✕</button>`;
-    d.onclick=e=>{
-      if(e.target.closest(".cx")){chats=chats.filter(x=>x!==c);saveChats();renderChats();return}
-      joinRoom(c.code);
-    };
+    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div>`;
+    d.onclick=()=>joinRoom(c.code);
     l.appendChild(d);
   });
 }
@@ -344,6 +378,9 @@ function needDb(){if(db)return true;setErr("Tidak bisa terhubung ke server. Peri
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms))])}
 function errMsg(e){
   const c=e&&e.code;
+  if(c==="self")return "Itu kode pertemananmu sendiri.";
+  if(c==="dup")return "Kamu sudah berteman dengan dia.";
+  if(c==="inc")return "Dia sudah mengirim permintaan ke kamu. Terima di Riwayat teman.";
   if(c==="nfu")return "Kode pertemanan tidak ditemukan. Periksa lagi kodenya.";
   if(c==="nf")return "Chat teman tidak ditemukan. Periksa lagi kodenya.";
   if(c==="full")return "Chat sudah terisi. Chat hanya untuk 2 orang.";
@@ -361,16 +398,24 @@ function addFriend(){
   setErr("");$("mk").disabled=$("jn").disabled=true;
   withTimeout(db.ref("users/"+f).once("value"),12000).then(s=>{
     if(!s.exists())throw{code:"nfu"};
-    tryCreate(0,f,(s.val()||{}).name||"");
+    const u=s.val()||{};
+    if(u.cid===cid)throw{code:"self"};
+    if(friends[u.cid])throw{code:"dup"};
+    if(Object.keys(rqEls).some(k=>rqEls[k].dataset.fc===f))throw{code:"inc"};
+    return withTimeout(db.ref("sent/"+cid+"/"+u.cid).once("value"),12000).then(ss=>tryCreate(0,f,u.name||"",u.cid,(ss.val()||{}).room));
   }).catch(e=>setErr(errMsg(e)));
 }
-function tryCreate(n,f,fn){
-  const k=genCode(),ref=db.ref("rooms/"+k+"/meta");
+function tryCreate(n,f,fn,fu,old){
+  const re=n===0&&typeof old==="string"&&old.length===6,k=re?old:genCode(),ref=db.ref("rooms/"+k+"/meta");
   withTimeout(ref.once("value"),12000).then(s=>{
-    if(s.exists()){if(n<8)return tryCreate(n+1,f,fn);throw{code:"x"}}
-    return withTimeout(ref.set({host:cid,ts:Date.now()}),12000)
+    if(re&&!s.exists())return tryCreate(1,f,fn,fu);
+    if(!re&&s.exists()){if(n<8)return tryCreate(n+1,f,fn,fu);throw{code:"x"}}
+    return (re?Promise.resolve():withTimeout(ref.set({host:cid,ts:Date.now()}),12000))
       .then(()=>withTimeout(db.ref("requests/"+f+"/"+k).set({name:myName,fc:myFC,room:k,ts:Date.now()}),12000))
-      .then(()=>{touchChat(k,{name:fn});code=k;showChat(true,fn)});
+      .then(()=>{
+        if(fu)db.ref("sent/"+cid+"/"+fu).set({room:k,ts:Date.now()}).catch(()=>{});
+        touchChat(k,{name:fn,pending:true});code=k;showChat(true,fn);
+      });
   }).catch(e=>setErr(errMsg(e)));
 }
 function joinRoom(k0){
@@ -393,7 +438,6 @@ function showChat(host,fn){
   ready=true;
   $("lobby").style.display="none";$("chat").style.display="flex";
   $("rc").textContent=myFC;$("msgs").innerHTML="";els={};mm={};acked={};friendOn=false;loaded=false;clearBar();hideMenu();
-  try{localStorage.setItem("ky_last",code)}catch(e){}
   try{localStorage.setItem("ky_act",code)}catch(e){}
   touchChat(code,{});
   sys(host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
@@ -432,7 +476,7 @@ function onMembers(s){
   if(o){
     const first=!friendOn;friendOn=true;
     peerName=o.name||"Teman";otherPeer=o.peer||null;
-    touchChat(code,{name:peerName});
+    touchChat(code,{name:peerName,pending:false});saveFriend(ok,code);
     $("hn").textContent=peerName;$("hav").className="av";setPeerAv();loadPeerPhoto(ok);
     setStatus(true);if(first)sys(esc(peerName)+" bergabung. Selamat chat!");
   }else{
@@ -651,6 +695,7 @@ function afterProf(){
   if(!ready)$("lobby").style.display="flex";
   $("nick").value=prof.name.slice(0,16);
   try{localStorage.setItem("ky_nick",$("nick").value)}catch(e){}
+  loadChats();renderChats();listenFriends();
   reg();
   try{const act=localStorage.getItem("ky_act");if(act&&!ready){joinRoom(act)}}catch(e){}
 }
@@ -691,11 +736,11 @@ function listenReq(){
   const r=db.ref("requests/"+myFC);rqRef=r;
   r.on("child_added",s=>{
     const v=s.val(),k=s.key;if(!v||rqEls[k])return;
-    const d=document.createElement("div");d.className="ci rq";
+    const d=document.createElement("div");d.className="ci rq";d.dataset.fc=v.fc||"";
     d.innerHTML=`<div class="av">${esc((v.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(v.name||"Teman")}</div><div class="cs">ingin berteman denganmu</div></div><button class="btn main rqa">Terima</button><button class="cx rqr" aria-label="Tolak">✕</button>`;
     d.onclick=e=>{
       if(e.target.closest(".rqr")){r.child(k).remove().catch(()=>{});return}
-      if(e.target.closest(".rqa")){touchChat(k,{name:v.name||""});r.child(k).remove().catch(()=>{});joinRoom(k)}
+      if(e.target.closest(".rqa")){acceptFriend(k,v,r)}
     };
     rqEls[k]=d;$("rq").appendChild(d);rqTab();
     ding();notify("Permintaan pertemanan",(v.name||"Teman")+" ingin berteman denganmu");
@@ -836,7 +881,6 @@ $("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=
 $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
 $("mute").onclick=()=>{if(!localS)return;const t=localS.getAudioTracks()[0];t.enabled=!t.enabled;$("mute").textContent=t.enabled?"🎙":"🔇"};
 $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,l=$("logo");l.style.setProperty("--ry",x*30+"deg");l.style.setProperty("--rx",-y*22+"deg")});
-try{const lc=localStorage.getItem("ky_last");if(lc){$("rs").textContent="Lanjutkan chat terakhir";$("rs").style.display="block";$("rs").onclick=()=>joinRoom(lc)}}catch(e){}
 renderChats();
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
@@ -905,7 +949,7 @@ addEventListener("pointerdown",()=>{
 (function(){
   const it=$("intro"),rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
   "WELCOME".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w1").appendChild(s)});
-  "ALIKA".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
+  "Player epep".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
   const txt='Booyah!';let n=0;
   const ty=setInterval(()=>{$("icode").textContent=txt.slice(0,++n)+(n<txt.length?"▌":"");if(n>=txt.length)clearInterval(ty)},rm?0:55);
   const cv=$("emb"),cx=cv.getContext("2d");let W,H,ps=[],raf;

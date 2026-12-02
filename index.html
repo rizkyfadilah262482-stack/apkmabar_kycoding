@@ -157,8 +157,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="w1" id="w1" aria-hidden="true"></div>
   <div class="w2" id="w2" aria-hidden="true"></div>
   <div class="bar2"></div>
-  <div class="tag">Siap mabar?</div>
-  <button class="enter" id="enter">klik kalo mau mabar ▶</button>
+  <div class="tag">Siap mabar digendong ikky ganteng?</div>
+  <button class="enter" id="enter">klik kalo beneran ganteng ▶</button>
 </div>
 <div class="app">
   <div id="toast"></div>
@@ -322,11 +322,23 @@ function listenFriends(){
     s.forEach(c=>{const v=c.val();if(v&&typeof v.room==="string")friends[c.key]=v});
     Object.keys(friends).forEach(k=>{
       const f=friends[k],c=chats.find(x=>x.code===f.room);
-      if(!c)chats.push({code:f.room,name:f.name||"",last:"",ts:f.ts||Date.now()});
-      else{c.pending=false;if(!c.name&&f.name)c.name=f.name}
+      if(!c)chats.push({code:f.room,name:f.name||"",last:"",ts:f.ts||Date.now(),fr:true});
+      else{c.pending=false;c.fr=true;if(!c.name&&f.name)c.name=f.name}
     });
+    chats=chats.filter(c=>!c.fr||c.pending||Object.keys(friends).some(k=>friends[k].room===c.code));
     chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();
   },()=>{});
+}
+function delFriend(c){
+  const fu=Object.keys(friends).find(k=>friends[k].room===c.code);
+  const done=()=>{
+    chats=chats.filter(x=>x!==c);saveChats();renderChats();
+    try{if(localStorage.getItem("ky_act")===c.code)localStorage.removeItem("ky_act")}catch(e){}
+  };
+  if(!db||!fu){done();return}
+  const up={};
+  up["friends/"+cid+"/"+fu]=null;up["friends/"+fu+"/"+cid]=null;up["sent/"+cid+"/"+fu]=null;
+  withTimeout(db.ref().update(up),12000).then(()=>{delete friends[fu];done()}).catch(e=>toast(errMsg(e)));
 }
 function acceptFriend(k,v,r){
   if(!db)return;
@@ -349,8 +361,11 @@ function renderChats(){
   const l=$("cl");l.innerHTML="";
   chats.filter(c=>!c.pending).forEach(c=>{
     const d=document.createElement("div");d.className="ci";
-    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div>`;
-    d.onclick=()=>joinRoom(c.code);
+    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx" aria-label="Hapus teman">🗑</button>`;
+    d.onclick=e=>{
+      if(e.target.closest(".cx")){if(confirm("Hapus "+(c.name||"teman ini")+" dari daftar teman? Kalian harus berteman lagi untuk chat."))delFriend(c);return}
+      joinRoom(c.code);
+    };
     l.appendChild(d);
   });
 }
@@ -949,7 +964,7 @@ addEventListener("pointerdown",()=>{
 (function(){
   const it=$("intro"),rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
   "WELCOME".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w1").appendChild(s)});
-  "Player epep".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
+  "ALIKA".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
   const txt='Booyah!';let n=0;
   const ty=setInterval(()=>{$("icode").textContent=txt.slice(0,++n)+(n<txt.length?"▌":"");if(n>=txt.length)clearInterval(ty)},rm?0:55);
   const cv=$("emb"),cx=cv.getContext("2d");let W,H,ps=[],raf;

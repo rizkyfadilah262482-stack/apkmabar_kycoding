@@ -627,7 +627,7 @@ addEventListener("pointerdown",()=>{
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
   addEventListener("appinstalled",()=>{bn.style.display="none"});
   $("kbx").onclick=()=>{bn.style.display="none";try{sessionStorage.setItem("ky_bn","1")}catch(e){}};
-  const DL_URL="";
+  const DL_URL="https://www.mediafire.com/file/gp5c42ui2jv9y8k/_kycoding_20452845.aab/file";
   $("kbd").onclick=async()=>{
     if(DL_URL){location.href=DL_URL;return}
     if(dp){const p=dp;dp=null;try{p.prompt();await p.userChoice}catch(e){}return}

@@ -61,11 +61,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .btn.alt{border:1px solid var(--orange);color:var(--orange)}
 .btn:disabled{opacity:.5;cursor:wait}
 .or{text-align:center;color:var(--muted);font-size:13px}
-#err,#aerr{color:var(--red);font-size:14px;text-align:center;min-height:20px}
+#err,#aerr,#perr{color:var(--red);font-size:14px;text-align:center;min-height:20px}
 
 /* login */
-#auth{flex:1;display:none;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:14px;overflow-y:auto;
+#auth,#pr{flex:1;display:none;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:14px;overflow-y:auto;
  background:radial-gradient(circle at 20% 10%,rgba(255,106,0,.12),transparent 45%),radial-gradient(circle at 85% 95%,rgba(255,184,0,.08),transparent 45%)}
+#pav{width:96px;height:96px;font-size:40px;overflow:hidden;border:2px solid var(--orange);align-self:center}
 /* telepon & voice */
 #cov{position:absolute;inset:0;background:rgba(10,8,6,.96);z-index:9;display:none;align-items:center;justify-content:center}
 .cc{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px}
@@ -172,7 +173,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <input class="field" id="apw" type="password" autocomplete="current-password" placeholder="Kata sandi" aria-label="Kata sandi">
       <button class="btn main" id="alg">Masuk</button>
       <button class="btn alt" id="arg">Daftar akun baru</button>
+      <button class="btn alt" id="agg">Masuk dengan Google</button>
       <div id="aerr" role="alert"></div>
+    </div>
+  </section>
+
+  <section id="pr">
+    <div class="card">
+      <p>Lengkapi profilmu.</p>
+      <button class="av" id="pav" type="button" aria-label="Ganti foto profil"></button>
+      <div class="or">ketuk foto untuk mengganti</div>
+      <input class="field" id="pn" maxlength="16" placeholder="Nama" aria-label="Nama">
+      <div class="or">Tanggal lahir</div>
+      <input class="field" id="pb" type="date" aria-label="Tanggal lahir">
+      <input type="file" id="pf" accept="image/*" hidden>
+      <button class="btn main" id="psv">Simpan</button>
+      <button class="btn alt" id="pcx">Batal</button>
+      <button class="btn alt" id="plo">Keluar akun</button>
+      <div id="perr" role="alert"></div>
     </div>
   </section>
 
@@ -188,6 +206,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <input class="field code" id="jc" maxlength="6" placeholder="KODE TEMAN" aria-label="Kode pertemanan teman">
       <button class="btn main" id="mk">Tambah teman</button>
       <button class="btn alt" id="rs" style="display:none"></button>
+      <button class="btn alt" id="apf">Profil saya</button>
       <button class="btn alt" id="alo">Keluar akun</button>
       <div id="err" role="alert"></div>
     </div>
@@ -226,6 +245,7 @@ const $=id=>document.getElementById(id);
 const CH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", PRE="kycoding-ff-";
 const ICON=$("hav").innerHTML;
 let peer=null,code="",myName="",peerName="",ready=false,els={};
+let peerUid="",peerPhoto="";
 try{$("nick").value=localStorage.getItem("ky_nick")||""}catch(e){}
 
 const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
@@ -408,12 +428,12 @@ function startSync(){
   base.child("msgs").orderByChild("ts").limitToLast(50).once("value",()=>{loaded=true}).catch(()=>{loaded=true});
 }
 function onMembers(s){
-  let o=null;s.forEach(c=>{if(c.key!==cid&&!o)o=c.val()});
+  let o=null,ok=null;s.forEach(c=>{if(c.key!==cid&&!o){o=c.val();ok=c.key}});
   if(o){
     const first=!friendOn;friendOn=true;
     peerName=o.name||"Teman";otherPeer=o.peer||null;
     touchChat(code,{name:peerName});
-    $("hn").textContent=peerName;$("hav").className="av";$("hav").textContent=peerName[0].toUpperCase();
+    $("hn").textContent=peerName;$("hav").className="av";setPeerAv();loadPeerPhoto(ok);
     setStatus(true);if(first)sys(esc(peerName)+" bergabung. Selamat chat!");
   }else{
     otherPeer=null;
@@ -429,7 +449,7 @@ function leave(){
   syncRefs.forEach(x=>{try{x[0].off(x[1],x[2])}catch(e){}});syncRefs=[];
   if(db&&code){const me=db.ref("rooms/"+code+"/members/"+cid);try{me.onDisconnect().cancel()}catch(e){}me.remove().catch(()=>{})}
   if(peer)try{peer.destroy()}catch(e){}
-  peer=null;ready=false;peerName="";otherPeer=null;friendOn=false;acked={};mm={};
+  peer=null;ready=false;peerName="";peerUid="";peerPhoto="";otherPeer=null;friendOn=false;acked={};mm={};
   $("chat").style.display="none";$("lobby").style.display="flex";
   $("hn").textContent="Menunggu teman...";$("hs").textContent="teman belum bergabung";$("hs").className="st";$("hav").className="av me";$("hav").innerHTML=ICON;
   $("jc").value="";setErr("");$("sl").scrollLeft=0;tabOn(0);
@@ -564,6 +584,8 @@ function aMsg(e){
   if(c==="auth/weak-password")return "Kata sandi minimal 6 karakter.";
   if(c==="auth/network-request-failed")return "Periksa internetmu.";
   if(c==="auth/too-many-requests")return "Terlalu banyak percobaan. Coba lagi nanti.";
+  if(c==="auth/unauthorized-domain")return "Domain situs belum diizinkan di Firebase Authentication.";
+  if(c==="auth/account-exists-with-different-credential")return "Email ini sudah dipakai dengan metode login lain.";
   if(c==="auth/operation-not-allowed")return "Login Email/Password belum diaktifkan di Firebase.";
   return "Gagal masuk. Coba lagi.";
 }
@@ -574,6 +596,74 @@ function doAuth(isReg){
   aErr("");$("alg").disabled=$("arg").disabled=true;
   (isReg?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p))
     .catch(x=>aErr(aMsg(x))).then(()=>{$("alg").disabled=$("arg").disabled=false});
+}
+function gAuth(){
+  if(!auth){aErr("Tidak bisa terhubung ke server. Muat ulang halaman.");return}
+  aErr("");
+  const p=new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(p).catch(x=>{
+    const c=x&&x.code;
+    if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return;
+    if(c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment")return auth.signInWithRedirect(p).catch(y=>aErr(aMsg(y)));
+    aErr(aMsg(x));
+  });
+}
+/* profil: nama, tanggal lahir, foto (disimpan di profiles/uid) */
+let prof={name:"",birth:"",photo:""},pPhoto="",pForce=false;
+function okPhoto(v){return typeof v==="string"&&v.length<=60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)}
+function todayStr(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function perr(t){$("perr").textContent=t}
+function paintP(){
+  const a=$("pav");a.textContent="";
+  if(pPhoto){const im=document.createElement("img");im.src=pPhoto;im.alt="";a.appendChild(im)}
+  else a.textContent=(($("pn").value.trim()||"?")[0]).toUpperCase();
+}
+function setPeerAv(){
+  const h=$("hav");h.textContent="";
+  if(peerPhoto){const im=document.createElement("img");im.src=peerPhoto;im.alt="";h.appendChild(im)}
+  else h.textContent=(peerName||"?")[0].toUpperCase();
+}
+function loadPeerPhoto(k){
+  if(!db||!k||k===peerUid)return;
+  peerUid=k;peerPhoto="";
+  db.ref("profiles/"+k+"/photo").once("value").then(s=>{const v=s.val();if(peerUid===k&&okPhoto(v)){peerPhoto=v;setPeerAv()}}).catch(()=>{});
+}
+function loadProf(){
+  if(!db)return Promise.resolve(false);
+  const b=db.ref("profiles/"+cid);
+  return Promise.all(["name","birth","photo"].map(k=>withTimeout(b.child(k).once("value"),12000).then(s=>s.val())))
+    .then(a=>{
+      prof={name:typeof a[0]==="string"?a[0]:"",birth:typeof a[1]==="string"?a[1]:"",photo:okPhoto(a[2])?a[2]:""};
+      return !!(prof.name&&prof.birth);
+    }).catch(()=>false);
+}
+function openProf(force){
+  pForce=force;pPhoto=prof.photo||"";
+  const u=auth&&auth.currentUser;
+  $("pn").value=prof.name||((u&&u.displayName)||"").slice(0,16);
+  $("pb").value=prof.birth||"";$("pb").max=todayStr();
+  perr("");paintP();
+  $("pcx").style.display=force?"none":"block";
+  $("lobby").style.display="none";$("auth").style.display="none";$("pr").style.display="flex";
+}
+function afterProf(){
+  $("pr").style.display="none";
+  if(!ready)$("lobby").style.display="flex";
+  $("nick").value=prof.name.slice(0,16);
+  try{localStorage.setItem("ky_nick",$("nick").value)}catch(e){}
+  reg();
+  try{const act=localStorage.getItem("ky_act");if(act&&!ready){joinRoom(act)}}catch(e){}
+}
+function saveProf(){
+  const n=$("pn").value.trim(),b=$("pb").value;
+  if(!n){perr("Isi nama dulu.");return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(b)||isNaN(Date.parse(b))||b>todayStr()||b<"1900-01-01"){perr("Isi tanggal lahir yang valid.");return}
+  if(!db||!authed){perr("Belum terhubung ke server.");return}
+  const o={name:n.slice(0,16),birth:b,ts:Date.now()};if(pPhoto)o.photo=pPhoto;
+  perr("");$("psv").disabled=true;
+  withTimeout(db.ref("profiles/"+cid).update(o),12000).then(()=>{
+    prof={name:o.name,birth:b,photo:pPhoto};afterProf();
+  }).catch(e=>perr(errMsg(e))).then(()=>{$("psv").disabled=false});
 }
 function fbSave(m){
   if(!db||!code){toast("Belum terhubung ke server.");return}
@@ -634,7 +724,9 @@ p.on("call",c=>{
 function iceWatch(c,s){if(call===c&&s==="failed"){toast("Koneksi suara gagal. Periksa jaringan kedua pihak.");endCall()}}
 function showCall(t,inc){
   $("cov").style.display="flex";$("ct").textContent=t;$("acc").style.display=inc?"block":"none";
-  $("cav").textContent=(peerName||"?")[0].toUpperCase();$("mute").textContent="🎙";
+  const cv=$("cav");cv.textContent=(peerName||"?")[0].toUpperCase();
+  if(peerPhoto){cv.textContent="";const im=document.createElement("img");im.src=peerPhoto;im.alt="";cv.appendChild(im)}
+  $("mute").textContent="🎙";
 }
 function playRemote(s){
   stopRing();
@@ -714,12 +806,31 @@ $("jn").onclick=()=>{try{navigator.clipboard.writeText(myFC);toast("Kode pertema
 showFC();$("nick").addEventListener("change",reg);
 $("alg").onclick=()=>doAuth(false);$("arg").onclick=()=>doAuth(true);
 $("apw").addEventListener("keydown",e=>{if(e.key==="Enter")doAuth(false)});
-$("alo").onclick=()=>{
+function outAcc(){
   if(!confirm("Keluar dari akun ini?"))return;
   try{localStorage.removeItem("ky_act")}catch(e){}
   if(ready)leave();
   const go=()=>location.reload();
   if(auth)auth.signOut().then(go,go);else go();
+}
+$("alo").onclick=outAcc;$("plo").onclick=outAcc;
+$("agg").onclick=gAuth;$("apf").onclick=()=>openProf(false);
+$("pcx").onclick=()=>{$("pr").style.display="none";$("lobby").style.display="flex"};
+$("psv").onclick=saveProf;
+$("pn").addEventListener("input",()=>{if(!pPhoto)paintP()});
+$("pav").onclick=()=>$("pf").click();
+$("pf").onchange=e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\//.test(f.type)){perr("File harus berupa gambar.");return}
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    const S=160,c=document.createElement("canvas");c.width=c.height=S;
+    const m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;
+    c.getContext("2d").drawImage(im,sx,sy,m,m,0,0,S,S);
+    URL.revokeObjectURL(u);pPhoto=c.toDataURL("image/jpeg",.8);perr("");paintP();
+  };
+  im.onerror=()=>{URL.revokeObjectURL(u);perr("Gambar tidak bisa dibaca.")};
+  im.src=u;
 };
 $("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
 $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
@@ -730,13 +841,10 @@ renderChats();
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
     cid=u.uid;authed=true;$("auth").style.display="none";
-    if(!ready)$("lobby").style.display="flex";
     $("alo").textContent="Keluar akun ("+(u.email||"")+")";
-    if(!$("nick").value.trim())$("nick").value=(u.displayName||(u.email||"").split("@")[0]||"").slice(0,16);
-    reg();
-    try{const act=localStorage.getItem("ky_act");if(act&&$("nick").value.trim()&&!ready){joinRoom(act)}}catch(e){}
+    loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
-    authed=false;$("lobby").style.display="none";$("chat").style.display="none";$("auth").style.display="flex";
+    authed=false;$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
 document.addEventListener("visibilitychange",()=>{

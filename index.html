@@ -132,6 +132,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cw{font-size:11px;color:var(--muted);flex-shrink:0}
 .cx{width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:14px;flex-shrink:0}
 .cx:hover{background:var(--line)}
+/* slide tambah teman & riwayat */
+.tabs{display:flex;gap:8px;width:100%;max-width:380px}
+.tabs button{flex:1;padding:10px;border-radius:10px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.tabs button.on{border-color:var(--orange);color:var(--orange)}
+.sl{display:flex;width:100%;max-width:380px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.sl::-webkit-scrollbar{display:none}
+.sp{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:14px;padding:2px}
 /* permintaan pertemanan */
 #rq{width:100%;max-width:380px;display:flex;flex-direction:column;gap:2px}
 .rq .btn{padding:8px 12px;font-size:13px;flex-shrink:0}
@@ -155,6 +162,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
   <section id="lobby">
     <div class="stage"><img class="logo" id="logo" src="logo.png" alt="Logo kycoding"></div>
+    <div class="tabs"><button class="on" id="t0">Tambah teman</button><button id="t1">Riwayat teman</button></div>
+    <div class="sl" id="sl"><div class="sp">
     <div class="card">
       <p>Chat privat dengan teman. Bagikan kode pertemananmu, atau masukkan kode pertemanan temanmu untuk menambahkannya.</p>
       <input class="field" id="nick" maxlength="16" placeholder="Nama panggilan (contoh: ProPlayer)" aria-label="Nama panggilan">
@@ -165,8 +174,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <button class="btn alt" id="rs" style="display:none"></button>
       <div id="err" role="alert"></div>
     </div>
+    </div><div class="sp">
     <div id="rq" aria-label="Permintaan pertemanan"></div>
     <div id="cl" aria-label="Daftar chat tersimpan"></div>
+    </div></div>
   </section>
 
   <section id="chat">
@@ -204,13 +215,17 @@ const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 const hm=ts=>new Date(ts).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
 const uid=()=>Math.random().toString(36).slice(2,10);
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2200)}
-function setErr(t){$("err").textContent=t;$("mk").disabled=$("jn").disabled=false}
+function setErr(t){if(t&&curSl()===1)toast(t);$("err").textContent=t;$("mk").disabled=$("jn").disabled=false}
 function name(){
   const n=$("nick").value.trim();
-  if(!n){setErr("Isi nama panggilan dulu.");$("nick").focus();return null}
+  if(!n){goSl(0);setErr("Isi nama panggilan dulu.");$("nick").focus();return null}
   try{localStorage.setItem("ky_nick",n)}catch(e){}
   return n;
 }
+function curSl(){const s=$("sl");return s&&s.clientWidth?Math.round(s.scrollLeft/s.clientWidth):0}
+function tabOn(i){$("t0").classList.toggle("on",i===0);$("t1").classList.toggle("on",i===1)}
+function goSl(i){const s=$("sl");s.scrollTo({left:i*s.clientWidth,behavior:"smooth"});tabOn(i)}
+function rqTab(){$("t1").textContent="Riwayat teman"+(Object.keys(rqEls).length?" ●":"")}
 function genCode(){let s="";for(let i=0;i<6;i++)s+=CH[Math.floor(Math.random()*CH.length)];return s}
 
 /* ---------- suara & notifikasi ---------- */
@@ -400,7 +415,7 @@ function leave(){
   peer=null;ready=false;peerName="";otherPeer=null;friendOn=false;acked={};mm={};
   $("chat").style.display="none";$("lobby").style.display="flex";
   $("hn").textContent="Menunggu teman...";$("hs").textContent="teman belum bergabung";$("hs").className="st";$("hav").className="av me";$("hav").innerHTML=ICON;
-  $("jc").value="";setErr("");
+  $("jc").value="";setErr("");$("sl").scrollLeft=0;tabOn(0);
 }
 
 /* ---------- pesan ---------- */
@@ -552,10 +567,10 @@ function listenReq(){
       if(e.target.closest(".rqr")){r.child(k).remove().catch(()=>{});return}
       if(e.target.closest(".rqa")){touchChat(k,{name:v.name||""});r.child(k).remove().catch(()=>{});joinRoom(k)}
     };
-    rqEls[k]=d;$("rq").appendChild(d);
+    rqEls[k]=d;$("rq").appendChild(d);rqTab();
     ding();notify("Permintaan pertemanan",(v.name||"Teman")+" ingin berteman denganmu");
   },()=>{});
-  r.on("child_removed",s=>{const e=rqEls[s.key];if(e){e.remove();delete rqEls[s.key]}},()=>{});
+  r.on("child_removed",s=>{const e=rqEls[s.key];if(e){e.remove();delete rqEls[s.key];rqTab()}},()=>{});
 }
 
 /* ---------- telepon ---------- */
@@ -650,6 +665,8 @@ function stopRec(go){
 }
 
 /* ---------- event ---------- */
+$("t0").onclick=()=>goSl(0);$("t1").onclick=()=>goSl(1);
+$("sl").addEventListener("scroll",()=>{if($("sl").clientWidth)tabOn(curSl())});
 $("mk").onclick=addFriend;$("leave").onclick=()=>{if(confirm("Tutup chat ini?"))leave()};
 $("jc").addEventListener("keydown",e=>{if(e.key==="Enter")addFriend()});
 $("rc").onclick=()=>{try{navigator.clipboard.writeText(myFC);toast("Kode pertemanan disalin: "+myFC)}catch(e){toast("Kode: "+myFC)}};

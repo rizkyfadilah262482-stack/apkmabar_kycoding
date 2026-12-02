@@ -151,7 +151,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <div class="app">
   <div id="toast"></div>
   <div class="mnu" id="mnu"><button data-a="r">↩ Balas</button><button data-a="e">✎ Edit</button><button data-a="d">🗑 Hapus</button></div>
-  <div id="cov"><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay></audio></div>
+  <div id="cov"><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay playsinline></audio></div>
 
   <section id="lobby">
     <div class="stage"><img class="logo" id="logo" src="logo.png" alt="Logo kycoding"></div>
@@ -239,6 +239,8 @@ function notify(t,b,g){
 const ICE={iceServers:[
   {urls:"stun:stun.l.google.com:19302"},
   {urls:"stun:global.stun.twilio.com:3478"},
+  {urls:"stun:stun1.l.google.com:19302"},
+  {urls:["turn:staticauth.openrelay.metered.ca:80","turn:staticauth.openrelay.metered.ca:443","turns:staticauth.openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"},
   {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}
 ]};
 let sid=uid(),myPeerId="",otherPeer=null,friendOn=false,acked={},syncRefs=[];
@@ -571,16 +573,19 @@ p.on("connection",d=>{d.on("data",x=>{if(x==="end"&&call&&call.peer===d.peer)end
 p.on("call",c=>{
   if(call){c.close();return}
   call=c;showCall((peerName||"Teman")+" menelepon...",true);startRing();notify("📞 Panggilan masuk",(peerName||"Teman")+" menelepon...","kycall");
-  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);
+  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);c.on("iceStateChanged",s=>iceWatch(c,s));
   setTimeout(()=>{if(call===c&&!cStart)endCall()},35000);
 })}
+function iceWatch(c,s){if(call===c&&s==="failed"){toast("Koneksi suara gagal. Periksa jaringan kedua pihak.");endCall()}}
 function showCall(t,inc){
   $("cov").style.display="flex";$("ct").textContent=t;$("acc").style.display=inc?"block":"none";
   $("cav").textContent=(peerName||"?")[0].toUpperCase();$("mute").textContent="🎙";
 }
 function playRemote(s){
   stopRing();
-  $("ra").srcObject=s;$("ra").play().catch(()=>{});
+  try{if(ka)ka.pause()}catch(e){}
+  const ra=$("ra");ra.srcObject=s;ra.muted=false;ra.volume=1;
+  ra.play().catch(()=>{toast("Ketuk layar untuk mengaktifkan suara.");addEventListener("pointerdown",()=>{ra.play().catch(()=>{})},{once:true})});
   if(cStart)return;cStart=Date.now();
   cT=setInterval(()=>{const d=Math.floor((Date.now()-cStart)/1000);$("ct").textContent="Terhubung "+String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},500);
 }
@@ -591,7 +596,7 @@ async function startCall(){
   if(call||!otherPeer||!peer||!peer.open){localS.getTracks().forEach(t=>t.stop());localS=null;return}
   call=peer.call(otherPeer,localS);showCall("Memanggil "+(peerName||"teman")+"...",false);startRing();
   const c=call;
-  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);
+  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);c.on("iceStateChanged",s=>iceWatch(c,s));
   setTimeout(()=>{if(call===c&&!cStart){toast("Tidak dijawab.");endCall()}},30000);
 }
 async function acceptCall(){
@@ -608,6 +613,7 @@ function endCall(s){
   try{c&&c.close()}catch(e){}
   if(localS){localS.getTracks().forEach(t=>t.stop());localS=null}
   clearInterval(cT);cStart=0;$("cov").style.display="none";$("ra").srcObject=null;
+  try{if(ready&&ka)ka.play().catch(()=>{})}catch(e){}
 }
 
 /* ---------- voice note ---------- */

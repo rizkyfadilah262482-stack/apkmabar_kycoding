@@ -227,10 +227,12 @@ function ding(){tone(880,0,.15,.25);tone(1320,.15,.25,.25)}
 function ringBurst(){tone(440,0,.4,.3);tone(480,0,.4,.3);tone(440,.5,.4,.3);tone(480,.5,.4,.3)}
 function startRing(){stopRing();ringBurst();ringI=setInterval(ringBurst,2500);try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}}
 function stopRing(){clearInterval(ringI);ringI=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
-function notify(t,b){
-  if(!("Notification" in window)||Notification.permission!=="granted"||!document.hidden)return;
-  try{new Notification(t,{body:b,tag:"ky"})}
-  catch(e){try{navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:b,tag:"ky"})).catch(()=>{})}catch(x){}}
+function away(){return document.hidden||!document.hasFocus()}
+function notify(t,b,g){
+  if(!("Notification" in window)||Notification.permission!=="granted"||!away())return;
+  const o={body:b,tag:g||"ky",renotify:true,vibrate:[200,100,200]};
+  try{const n=new Notification(t,o);n.onclick=()=>{try{window.focus();n.close()}catch(e){}}}
+  catch(e){try{navigator.serviceWorker.ready.then(r=>r.showNotification(t,o)).catch(()=>{})}catch(x){}}
 }
 
 /* ---------- ruangan (Firebase Realtime Database) ---------- */
@@ -355,7 +357,7 @@ function initPeer(){
   p.on("error",e=>{
     if(peer!==p)return;
     if(e.type==="unavailable-id"){sid=uid();initPeer();return}
-    if(e.type==="peer-unavailable"&&call){toast("Teman tidak bisa dihubungi.");endCall();return}
+    if(e.type==="peer-unavailable"&&call){toast("Teman tidak bisa dihubungi.");endCall(true);return}
     if(["network","server-error","socket-error","socket-closed"].includes(e.type))setTimeout(()=>{try{if(peer===p&&p.disconnected&&!p.destroyed)p.reconnect()}catch(x){}},3000);
   });
 }
@@ -420,7 +422,7 @@ function onMsg(s){
   if(!me&&!acked[id])db.ref("rooms/"+code+"/acks/"+id).set(true).catch(()=>{});
   if(!me&&loaded&&!m.del){
     ding();
-    if(document.hidden){
+    if(away()){
       unread++;document.title="("+unread+") kycoding";
       notify(m.name||peerName||"Pesan baru",m.t?m.t.slice(0,100):(m.file?"📄 "+m.file:(m.voice?"🎤 Voice note":"Pesan baru")));
     }
@@ -556,10 +558,21 @@ function listenReq(){
 
 /* ---------- telepon ---------- */
 let call=null,localS=null,cT=null,cStart=0;
-function bindCall(p){p.on("call",c=>{
+function sigEnd(id){
+  try{
+    if(!peer||!peer.open||!id)return;
+    const d=peer.connect(id,{reliable:true});
+    d.on("open",()=>{try{d.send("end")}catch(e){}setTimeout(()=>{try{d.close()}catch(e){}},600)});
+    d.on("error",()=>{});
+  }catch(e){}
+}
+function bindCall(p){
+p.on("connection",d=>{d.on("data",x=>{if(x==="end"&&call&&call.peer===d.peer)endCall(true)})});
+p.on("call",c=>{
   if(call){c.close();return}
-  call=c;showCall((peerName||"Teman")+" menelepon...",true);startRing();notify("📞 Panggilan masuk",(peerName||"Teman")+" menelepon...");
-  c.on("stream",playRemote);c.on("close",endCall);
+  call=c;showCall((peerName||"Teman")+" menelepon...",true);startRing();notify("📞 Panggilan masuk",(peerName||"Teman")+" menelepon...","kycall");
+  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);
+  setTimeout(()=>{if(call===c&&!cStart)endCall()},35000);
 })}
 function showCall(t,inc){
   $("cov").style.display="flex";$("ct").textContent=t;$("acc").style.display=inc?"block":"none";
@@ -575,18 +588,24 @@ async function startCall(){
   if(!otherPeer||!peer||!peer.open){toast("Teman belum online atau telepon belum siap.");return}
   if(call)return;
   try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");return}
+  if(call||!otherPeer||!peer||!peer.open){localS.getTracks().forEach(t=>t.stop());localS=null;return}
   call=peer.call(otherPeer,localS);showCall("Memanggil "+(peerName||"teman")+"...",false);startRing();
-  call.on("stream",playRemote);call.on("close",endCall);call.on("error",endCall);
-  setTimeout(()=>{if(call&&!cStart){toast("Tidak dijawab.");endCall()}},30000);
+  const c=call;
+  c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);
+  setTimeout(()=>{if(call===c&&!cStart){toast("Tidak dijawab.");endCall()}},30000);
 }
 async function acceptCall(){
+  if(!call)return;
   stopRing();
   try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");endCall();return}
+  if(!call){localS.getTracks().forEach(t=>t.stop());localS=null;return}
   call.answer(localS);$("acc").style.display="none";$("ct").textContent="Menghubungkan...";
 }
-function endCall(){
+function endCall(s){
   stopRing();
-  const c=call;call=null;try{c&&c.close()}catch(e){}
+  const c=call;call=null;
+  if(c&&s!==true)sigEnd(c.peer);
+  try{c&&c.close()}catch(e){}
   if(localS){localS.getTracks().forEach(t=>t.stop());localS=null}
   clearInterval(cT);cStart=0;$("cov").style.display="none";$("ra").srcObject=null;
 }
@@ -621,7 +640,7 @@ $("jc").addEventListener("keydown",e=>{if(e.key==="Enter")addFriend()});
 $("rc").onclick=()=>{try{navigator.clipboard.writeText(myFC);toast("Kode pertemanan disalin: "+myFC)}catch(e){toast("Kode: "+myFC)}};
 $("jn").onclick=()=>{try{navigator.clipboard.writeText(myFC);toast("Kode pertemanan disalin: "+myFC)}catch(e){toast("Kode: "+myFC)}};
 showFC();reg();$("nick").addEventListener("change",reg);
-$("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=endCall;
+$("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
 $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
 $("mute").onclick=()=>{if(!localS)return;const t=localS.getAudioTracks()[0];t.enabled=!t.enabled;$("mute").textContent=t.enabled?"🎙":"🔇"};
 $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,l=$("logo");l.style.setProperty("--ry",x*30+"deg");l.style.setProperty("--rx",-y*22+"deg")});

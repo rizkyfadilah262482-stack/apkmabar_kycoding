@@ -223,6 +223,19 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
 #kmb:hover,#kmm:hover{transform:scale(1.08)}
 @media (prefers-reduced-motion:no-preference){.b{animation:pop2 .22s cubic-bezier(.2,.9,.3,1.2)}@keyframes pop2{from{transform:translateY(8px) scale(.94);opacity:0}to{transform:none;opacity:1}}.mnu{animation:pop2 .16s ease-out}}
 @media (max-width:600px){.card{padding:16px;border-radius:20px}}
+#lobby{justify-content:flex-start;padding:0;gap:0;overflow:hidden;position:relative}
+.lhd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;flex-shrink:0;border-bottom:1px solid var(--line)}
+.lti{flex:1;font-size:20px;font-weight:800}
+.lad{width:42px;height:42px;border-radius:50%;font-size:24px;font-weight:700;background:var(--panel2);color:var(--orange);flex-shrink:0}
+#lpf{cursor:pointer}
+.lbd{flex:1;width:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 24px 24px}
+#lobby .logo{width:min(160px,45vw)}
+#lpm{display:none;position:absolute;top:64px;right:12px;width:min(300px,calc(100% - 24px));z-index:30;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#lpm.open{display:flex}
+#lpn{font-weight:700}.lpi{font-size:13px;color:var(--muted);word-break:break-all}
+#adp{display:none;position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#adp.open{display:flex}
+#rq:empty{display:none}
 </style>
 </head>
 <body>
@@ -260,6 +273,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
       <p>Lengkapi profilmu.</p>
       <button class="av" id="pav" type="button" aria-label="Ganti foto profil"></button>
       <div class="or">ketuk foto untuk mengganti</div>
+      <div class="or" id="pli"></div>
       <input class="field" id="pn" maxlength="16" placeholder="Nama" aria-label="Nama">
       <div class="or">Tanggal lahir</div>
       <input class="field" id="pb" type="date" aria-label="Tanggal lahir">
@@ -272,9 +286,26 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
   </section>
 
   <section id="lobby" style="display:none">
+    <div class="lhd">
+      <div class="lti" id="lti">Riwayat chat</div>
+      <button class="lad" id="lad" aria-label="Tambah teman" title="Tambah teman">＋</button>
+      <button class="av me" id="lpf" type="button" aria-label="Profil" title="Profil"></button>
+    </div>
+    <div id="lpm">
+      <div id="lpn"></div>
+      <div class="lpi" id="lpe"></div>
+      <div class="lpi" id="lpl"></div>
+      <button class="btn alt" id="apf">Profil saya</button>
+      <button class="btn alt" id="alo">Keluar akun</button>
+    </div>
+    <div class="lbd">
     <div class="stage"><img class="logo" id="logo" src="logo.png" alt="Logo kycoding"></div>
-    <div class="tabs"><button class="on" id="t0">Tambah teman</button><button id="t1">Riwayat teman</button></div>
-    <div class="sl" id="sl"><div class="sp">
+    <div class="or" id="rqt" style="display:none">Permintaan pertemanan</div>
+    <div id="rq" aria-label="Permintaan pertemanan"></div>
+    <div id="cl" aria-label="Daftar chat tersimpan"></div>
+    <button class="btn alt" id="arb" style="display:none;max-width:380px"></button>
+    </div>
+    <div id="adp">
     <div class="card">
       <p>Chat privat dengan teman. Bagikan kode pertemananmu, atau masukkan kode pertemanan temanmu untuk menambahkannya.</p>
       <input class="field" id="nick" maxlength="16" placeholder="Nama panggilan (contoh: ProPlayer)" aria-label="Nama panggilan">
@@ -282,14 +313,10 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
       <div class="or">atau</div>
       <input class="field code" id="jc" maxlength="6" placeholder="KODE TEMAN" aria-label="Kode pertemanan teman">
       <button class="btn main" id="mk">Tambah teman</button>
-      <button class="btn alt" id="apf">Profil saya</button>
-      <button class="btn alt" id="alo">Keluar akun</button>
+      <button class="btn alt" id="adx">Tutup</button>
       <div id="err" role="alert"></div>
     </div>
-    </div><div class="sp">
-    <div id="rq" aria-label="Permintaan pertemanan"></div>
-    <div id="cl" aria-label="Daftar chat tersimpan"></div>
-    </div></div>
+    </div>
   </section>
 
   <section id="chat">
@@ -328,17 +355,29 @@ const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 const hm=ts=>new Date(ts).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
 const uid=()=>Math.random().toString(36).slice(2,10);
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2200)}
-function setErr(t){if(t&&curSl()===1)toast(t);$("err").textContent=t;$("mk").disabled=$("jn").disabled=false}
+function setErr(t){if(t&&!$("adp").classList.contains("open"))toast(t);$("err").textContent=t;$("mk").disabled=$("jn").disabled=false}
 function name(){
   const n=$("nick").value.trim();
-  if(!n){goSl(0);setErr("Isi nama panggilan dulu.");$("nick").focus();return null}
+  if(!n){openAdd(true);setErr("Isi nama panggilan dulu.");$("nick").focus();return null}
   try{localStorage.setItem("ky_nick",n)}catch(e){}
   return n;
 }
-function curSl(){const s=$("sl");return s&&s.clientWidth?Math.round(s.scrollLeft/s.clientWidth):0}
-function tabOn(i){$("t0").classList.toggle("on",i===0);$("t1").classList.toggle("on",i===1)}
-function goSl(i){const s=$("sl");s.scrollTo({left:i*s.clientWidth,behavior:"smooth"});tabOn(i)}
-function rqTab(){$("t1").textContent="Riwayat teman"+(Object.keys(rqEls).length?" ●":"")}
+function openAdd(o){$("adp").classList.toggle("open",!!o);if(o)lpMenu(false)}
+function lpMenu(o){$("lpm").classList.toggle("open",!!o)}
+let showArch=false;
+function paintLP(){
+  const a=$("lpf");a.textContent="";
+  if(prof.photo){const im=document.createElement("img");im.src=prof.photo;im.alt="";a.appendChild(im)}
+  else a.textContent=((prof.name||"?")[0]).toUpperCase();
+  $("lpn").textContent=prof.name||"";
+}
+function loginInfo(u){
+  const p=u&&u.providerData&&u.providerData[0],id=p?p.providerId:"";
+  const m=id==="google.com"?"Google":id==="password"?"Email & kata sandi":"Akun";
+  $("lpe").textContent=(u&&u.email)||"";$("lpl").textContent="Masuk dengan: "+m;
+  $("pli").textContent="Masuk dengan "+m+((u&&u.email)?" ("+u.email+")":"");
+}
+function rqTab(){$("rqt").style.display=Object.keys(rqEls).length?"block":"none"}
 function genCode(){let s="";for(let i=0;i<6;i++)s+=CH[Math.floor(Math.random()*CH.length)];return s}
 
 /* ---------- suara & notifikasi ---------- */
@@ -436,10 +475,22 @@ function touchChat(k,o){
 }
 function renderChats(){
   const l=$("cl");l.innerHTML="";
-  chats.filter(c=>!c.pending).forEach(c=>{
+  const all=chats.filter(c=>!c.pending),na=all.filter(c=>c.arch).length;
+  if(!na)showArch=false;
+  const b=$("arb");b.style.display=(na||showArch)?"block":"none";
+  b.textContent=showArch?"← Kembali ke riwayat chat":"📦 Arsip ("+na+")";
+  $("lti").textContent=showArch?"Arsip chat":"Riwayat chat";
+  const v=all.filter(c=>!!c.arch===showArch);
+  if(!v.length){
+    const e=document.createElement("div");e.className="or";
+    e.textContent=showArch?"Arsip kosong.":"Belum ada chat. Ketuk ＋ untuk menambah teman.";
+    l.appendChild(e);return;
+  }
+  v.forEach(c=>{
     const d=document.createElement("div");d.className="ci";
-    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx" aria-label="Hapus teman">🗑</button>`;
+    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx ar" aria-label="${showArch?"Keluarkan dari arsip":"Arsipkan"}">${showArch?"📤":"📥"}</button><button class="cx" aria-label="Hapus teman">🗑</button>`;
     d.onclick=e=>{
+      if(e.target.closest(".ar")){c.arch=!c.arch;saveChats();renderChats();toast(c.arch?"Chat diarsipkan.":"Chat dikeluarkan dari arsip.");return}
       if(e.target.closest(".cx")){if(confirm("Hapus "+(c.name||"teman ini")+" dari daftar teman? Kalian harus berteman lagi untuk chat."))delFriend(c);return}
       joinRoom(c.code);
     };
@@ -588,7 +639,7 @@ function leave(){
   peer=null;ready=false;peerName="";peerUid="";peerPhoto="";otherPeer=null;friendOn=false;acked={};mm={};
   $("chat").style.display="none";$("lobby").style.display="flex";
   $("hn").textContent="Menunggu teman...";$("hs").textContent="teman belum bergabung";$("hs").className="st";$("hav").className="av me";$("hav").innerHTML=ICON;
-  $("jc").value="";setErr("");$("sl").scrollLeft=0;tabOn(0);
+  $("jc").value="";setErr("");openAdd(false);lpMenu(false);
 }
 
 /* ---------- pesan ---------- */
@@ -607,7 +658,7 @@ function onMsg(s){
     else m.t=v.t||"";
   }
   addMsg(m);
-  if(!m.del)touchChat(code,{last:(me?"Kamu: ":"")+snip(m),ts:m.ts});
+  if(!m.del)touchChat(code,Object.assign({last:(me?"Kamu: ":"")+snip(m),ts:m.ts},me?{}:{arch:false}));
   if(acked[id])tick(id);
   if(!me&&!acked[id])db.ref("rooms/"+code+"/acks/"+id).set(true).catch(()=>{});
   if(!me&&loaded&&!m.del){
@@ -783,6 +834,7 @@ function openProf(force){
   $("lobby").style.display="none";$("auth").style.display="none";$("pr").style.display="flex";
 }
 function afterProf(){
+  paintLP();
   $("pr").style.display="none";
   if(!ready)$("lobby").style.display="flex";
   $("nick").value=prof.name.slice(0,16);
@@ -942,8 +994,11 @@ function stopRec(go){
 }
 
 /* ---------- event ---------- */
-$("t0").onclick=()=>goSl(0);$("t1").onclick=()=>goSl(1);
-$("sl").addEventListener("scroll",()=>{if($("sl").clientWidth)tabOn(curSl())});
+$("lad").onclick=()=>openAdd(true);$("adx").onclick=()=>openAdd(false);
+$("adp").addEventListener("click",e=>{if(e.target===$("adp"))openAdd(false)});
+$("lpf").onclick=()=>lpMenu(!$("lpm").classList.contains("open"));
+document.addEventListener("click",e=>{if(!e.target.closest("#lpm,#lpf"))lpMenu(false)});
+$("arb").onclick=()=>{showArch=!showArch;renderChats()};
 $("mk").onclick=addFriend;$("leave").onclick=()=>{if(confirm("Tutup chat ini?"))leave()};
 $("jc").addEventListener("keydown",e=>{if(e.key==="Enter")addFriend()});
 $("rc").onclick=()=>{try{navigator.clipboard.writeText(myFC);toast("Kode pertemanan disalin: "+myFC)}catch(e){toast("Kode: "+myFC)}};
@@ -952,6 +1007,7 @@ showFC();$("nick").addEventListener("change",reg);
 $("alg").onclick=()=>doAuth(false);$("arg").onclick=()=>doAuth(true);
 $("apw").addEventListener("keydown",e=>{if(e.key==="Enter")doAuth(false)});
 function outAcc(){
+  lpMenu(false);
   if(!confirm("Keluar dari akun ini?"))return;
   try{localStorage.removeItem("ky_act")}catch(e){}
   if(ready)leave();
@@ -959,7 +1015,7 @@ function outAcc(){
   if(auth)auth.signOut().then(go,go);else go();
 }
 $("alo").onclick=outAcc;$("plo").onclick=outAcc;
-$("agg").onclick=gAuth;$("apf").onclick=()=>openProf(false);
+$("agg").onclick=gAuth;$("apf").onclick=()=>{lpMenu(false);openProf(false)};
 $("pcx").onclick=()=>{$("pr").style.display="none";$("lobby").style.display="flex"};
 $("psv").onclick=saveProf;
 $("pn").addEventListener("input",()=>{if(!pPhoto)paintP()});
@@ -985,7 +1041,7 @@ renderChats();
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
     cid=u.uid;authed=true;loadFC();$("auth").style.display="none";
-    $("alo").textContent="Keluar akun ("+(u.email||"")+")";
+    loginInfo(u);
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
     authed=false;$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";

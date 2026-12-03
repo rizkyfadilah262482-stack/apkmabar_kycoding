@@ -162,7 +162,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #kml{display:flex;flex-direction:column;gap:6px;width:100%}
 .kmt{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:12px;cursor:pointer}
 .kmt.on{border-color:var(--orange);color:var(--yellow);box-shadow:0 0 10px rgba(255,106,0,.5)}
-#kmi{display:flex;align-items:center;gap:12px}
+#kmi{display:flex;align-items:center;gap:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#kmb{cursor:grab;touch-action:none}
+#kmu.drag #kmi,#kmu.drag #kmb{cursor:grabbing}
 #kmc{flex:0 0 52px;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,var(--orange),var(--yellow));box-shadow:0 0 14px rgba(255,106,0,.55)}
 #kmd{flex:1;min-width:0}
 #kmt2{font-size:14px;font-weight:700;color:var(--text);white-space:normal;overflow-wrap:anywhere;line-height:1.35}
@@ -1082,7 +1084,7 @@ addEventListener("pointerdown",()=>{
   function mk(){kb.forEach((b,i)=>b.classList.toggle("on",i===ti));$("kmt2").textContent=nm[ti]}
   function pick(i){ti=i;try{localStorage.setItem("ky_song",String(ti))}catch(e){}a.src=pl[ti];mu.style.display="flex";mk();if(started){const q=a.play();if(q&&q.catch)q.catch(()=>{})}}
   mk();
-  const kq=$("kmq");let sk=false;
+  const kq=$("kmq");let sk=false,st0=0;
   function ft(t){t=isFinite(t)&&t>0?t|0:0;return(t/60|0)+":"+("0"+t%60).slice(-2)}
   function tu(){$("kme").textContent=ft(a.currentTime);$("kmz").textContent=ft(a.duration);if(!sk)kq.value=isFinite(a.duration)&&a.duration>0?Math.round(a.currentTime/a.duration*1000):0}
   a.addEventListener("timeupdate",tu);a.addEventListener("loadedmetadata",tu);
@@ -1091,9 +1093,9 @@ addEventListener("pointerdown",()=>{
   kq.onchange=()=>{if(isFinite(a.duration)&&a.duration>0)a.currentTime=kq.value/1000*a.duration;sk=false;tu()};
   $("kmx").onclick=()=>pick((ti+pl.length-1)%pl.length);
   $("kmw").onclick=()=>pick((ti+1)%pl.length);
-  $("kmy").onclick=()=>{if(!started){start();return}if(a.paused){const q=a.play();if(q&&q.catch)q.catch(()=>{})}else a.pause()};
+  $("kmy").onclick=()=>{if(Date.now()-st0<400)return;if(!started){start();return}if(a.paused){const q=a.play();if(q&&q.catch)q.catch(()=>{})}else a.pause()};
   function start(){
-    if(started)return;started=true;mu.style.display="flex";
+    if(started)return;started=true;st0=Date.now();mu.style.display="flex";cl();
     const p=a.play();
     if(p&&p.catch)p.catch(()=>{started=false;ap()});
     ap();
@@ -1102,8 +1104,23 @@ addEventListener("pointerdown",()=>{
   a.addEventListener("play",ap);a.addEventListener("pause",ap);
   vl.oninput=()=>{v=Math.min(100,Math.max(0,+vl.value|0));if(v>0)muted=false;sv();ap()};
   mm.onclick=()=>{muted=!muted;if(!muted&&v===0)v=100;sv();ap()};
-  bt.onclick=()=>mu.classList.toggle("open");
+  let dm=false;
+  function cl(){if(!mu.dataset.d)return;const b=mu.getBoundingClientRect();let rt=innerWidth-b.right,tp=b.top;rt=Math.min(Math.max(0,rt),Math.max(0,innerWidth-b.width));tp=Math.min(Math.max(0,tp),Math.max(0,innerHeight-b.height));mu.style.right=rt+"px";mu.style.top=tp+"px"}
+  function sp(){try{localStorage.setItem("ky_pos",mu.style.right+"|"+mu.style.top)}catch(e){}}
+  try{const q=(localStorage.getItem("ky_pos")||"").split("|");if(q.length===2&&parseFloat(q[0])>=0&&parseFloat(q[1])>=0){mu.style.transform="none";mu.style.right=q[0];mu.style.top=q[1];mu.dataset.d="1"}}catch(e){}
+  function dg(h){
+    let sx=0,sy=0,ox=0,oy=0,on=false;
+    h.addEventListener("pointerdown",e=>{if(e.button>0)return;const b=mu.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=innerWidth-b.right;oy=b.top;on=true;dm=false;try{h.setPointerCapture(e.pointerId)}catch(x){}});
+    h.addEventListener("pointermove",e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!dm&&Math.abs(dx)+Math.abs(dy)<5)return;if(!dm){dm=true;mu.dataset.d="1";mu.style.transform="none";mu.classList.add("drag")}mu.style.right=(ox-dx)+"px";mu.style.top=(oy+dy)+"px";cl();e.preventDefault()});
+    const up=()=>{if(!on)return;on=false;mu.classList.remove("drag");if(dm){cl();sp()}};
+    h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+  }
+  dg(bt);dg($("kmi"));
+  window.addEventListener("resize",cl);
+  bt.onclick=()=>{if(dm){dm=false;return}mu.classList.toggle("open");cl();sp()};
   $("enter").addEventListener("click",start);
+  start();
+  ["pointerdown","keydown","touchstart"].forEach(t=>document.addEventListener(t,start,{passive:true}));
 })();
 </script>
 </body>

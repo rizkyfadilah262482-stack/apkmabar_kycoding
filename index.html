@@ -234,6 +234,11 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
 #adp{display:none;position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:24px;overflow-y:auto}
 #adp.open{display:flex}
 #rq:empty{display:none}
+/* ringan: tanpa blur & animasi tak berujung */
+.head,.bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(36,32,28,.97)!important}
+.emo,.hint,.rpb,.mnu,#kbn,#kmb,#kmm,#kmp{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.stage,.w2{animation:none!important}
+.logo{transition:none;filter:drop-shadow(0 6px 0 #3a1a00)}
 </style>
 </head>
 <body>
@@ -583,6 +588,7 @@ function showChat(host,fn){
   touchChat(code,{});
   sys(host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
   initPeer();startSync();keepOn();
+  try{if(!(history.state&&history.state.ky))history.pushState({ky:1},"")}catch(e){}
   $("inp").focus();
 }
 /* telepon (PeerJS) hanya dipakai untuk suara; chat, file, voice note lewat Firebase */
@@ -608,9 +614,9 @@ function startSync(){
   });
   on(base.child("members"),"value",onMembers);
   on(base.child("acks"),"child_added",s=>{acked[s.key]=1;tick(s.key)});
-  on(base.child("msgs").orderByChild("ts").limitToLast(50),"child_added",onMsg);
-  on(base.child("msgs").orderByChild("ts").limitToLast(50),"child_changed",onChg);
-  base.child("msgs").orderByChild("ts").limitToLast(50).once("value",()=>{loaded=true}).catch(()=>{loaded=true});
+  on(base.child("msgs").orderByChild("ts").limitToLast(25),"child_added",onMsg);
+  on(base.child("msgs").orderByChild("ts").limitToLast(25),"child_changed",onChg);
+  base.child("msgs").orderByChild("ts").limitToLast(25).once("value",()=>{loaded=true}).catch(()=>{loaded=true});
 }
 function onMembers(s){
   let o=null,ok=null;s.forEach(c=>{if(c.key!==cid&&!o){o=c.val();ok=c.key}});
@@ -638,7 +644,9 @@ function leave(){
   $("chat").style.display="none";$("lobby").style.display="flex";
   $("hn").textContent="Menunggu teman...";$("hs").textContent="teman belum bergabung";$("hs").className="st";$("hav").className="av me";$("hav").innerHTML=ICON;
   $("jc").value="";setErr("");openAdd(false);lpMenu(false);
+  try{if(history.state&&history.state.ky)history.back()}catch(e){}
 }
+addEventListener("popstate",()=>{if(ready)leave()});
 
 /* ---------- pesan ---------- */
 function b64Url(b64,mime){
@@ -928,6 +936,7 @@ function playRemote(s){
   try{if(ka)ka.pause()}catch(e){}
   const ra=$("ra");ra.srcObject=s;ra.muted=false;ra.volume=1;
   ra.play().catch(()=>{toast("Ketuk layar untuk mengaktifkan suara.");addEventListener("pointerdown",()=>{ra.play().catch(()=>{})},{once:true})});
+  try{const a=ac();if(a&&!ra._wa){ra._wa=1;a.createMediaStreamSource(s).connect(a.destination);ra.muted=true}}catch(e){}
   s.getAudioTracks().forEach(t=>{t.enabled=true});
   if(cStart)return;cStart=Date.now();
   const c0=call;
@@ -941,6 +950,7 @@ function playRemote(s){
   cT=setInterval(()=>{const d=Math.floor((Date.now()-cStart)/1000);$("ct").textContent="Terhubung "+String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},500);
 }
 async function startCall(){
+  ac();
   if(!otherPeer||!peer||!peer.open){toast("Teman belum online atau telepon belum siap.");return}
   if(call)return;
   try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");return}
@@ -952,6 +962,7 @@ async function startCall(){
 }
 async function acceptCall(){
   if(!call)return;
+  ac();
   stopRing();
   try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");endCall();return}
   if(!call){localS.getTracks().forEach(t=>t.stop());localS=null;return}
@@ -1045,6 +1056,7 @@ if(auth)auth.onAuthStateChanged(u=>{
     authed=false;$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
+addEventListener("pointerdown",()=>{ac()});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden||!ready)return;
   if(ka&&ka.paused)ka.play().catch(()=>{});

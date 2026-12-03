@@ -157,8 +157,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="w1" id="w1" aria-hidden="true"></div>
   <div class="w2" id="w2" aria-hidden="true"></div>
   <div class="bar2"></div>
-  <div class="tag">Siap mabar digendong ikky ganteng?</div>
-  <button class="enter" id="enter">klik kalo beneran ganteng ▶</button>
+  <div class="tag">Siap mabar untuk di gendong atau mengendong ?</div>
+  <button class="enter" id="enter">klik kalo beneran siap mabar ▶</button>
 </div>
 <div class="app">
   <div id="toast"></div>
@@ -447,7 +447,7 @@ function joinRoom(k0){
     let others=0;s.forEach(c=>{if(c.key!==cid)others++});
     if(others>=2)throw{code:"full"};
     code=k;showChat(false);
-  }).catch(e=>setErr(errMsg(e)));
+  }).catch(e=>{setErr(errMsg(e));if(e&&(e.code==="nf"||e.code==="full")){try{if(localStorage.getItem("ky_act")===k)localStorage.removeItem("ky_act")}catch(x){}}});
 }
 function showChat(host,fn){
   ready=true;
@@ -737,12 +737,20 @@ function fbSave(m){
 let myFC="";try{myFC=localStorage.getItem("ky_fc")||""}catch(e){}
 if(!/^[A-HJ-NP-Z2-9]{6}$/.test(myFC)){myFC=genCode();try{localStorage.setItem("ky_fc",myFC)}catch(e){}}
 function showFC(){$("jn").textContent="Kode pertemananku: "+myFC+" (salin)"}
+function loadFC(){
+  const ok=x=>/^[A-HJ-NP-Z2-9]{6}$/.test(x||"");
+  let v=null;
+  try{v=localStorage.getItem("ky_fc_"+cid);if(!ok(v)){v=localStorage.getItem("ky_fc");localStorage.removeItem("ky_fc")}}catch(e){}
+  if(!ok(v))v=genCode();
+  myFC=v;try{localStorage.setItem("ky_fc_"+cid,myFC)}catch(e){}
+  showFC();
+}
 let rqRef=null,rqEls={};
 function reg(){
   const n=$("nick").value.trim();if(!db||!n||!authed)return;
   db.ref("users/"+myFC).once("value").then(s=>{
     const v=s.val();
-    if(v&&v.cid!==cid){myFC=genCode();try{localStorage.setItem("ky_fc",myFC)}catch(e){}showFC();return reg()}
+    if(v&&v.cid!==cid){myFC=genCode();try{localStorage.setItem("ky_fc_"+cid,myFC)}catch(e){}showFC();return reg()}
     return db.ref("users/"+myFC).set({name:n.slice(0,60),cid:cid,ts:Date.now()}).then(()=>{showFC();listenReq()});
   }).catch(()=>{});
 }
@@ -899,7 +907,7 @@ $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClie
 renderChats();
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
-    cid=u.uid;authed=true;$("auth").style.display="none";
+    cid=u.uid;authed=true;loadFC();$("auth").style.display="none";
     $("alo").textContent="Keluar akun ("+(u.email||"")+")";
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
@@ -964,7 +972,7 @@ addEventListener("pointerdown",()=>{
 (function(){
   const it=$("intro"),rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
   "WELCOME".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w1").appendChild(s)});
-  "ALIKA".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
+  "Player".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
   const txt='Booyah!';let n=0;
   const ty=setInterval(()=>{$("icode").textContent=txt.slice(0,++n)+(n<txt.length?"▌":"");if(n>=txt.length)clearInterval(ty)},rm?0:55);
   const cv=$("emb"),cx=cv.getContext("2d");let W,H,ps=[],raf;

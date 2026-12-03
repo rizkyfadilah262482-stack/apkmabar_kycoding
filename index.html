@@ -1004,7 +1004,7 @@ addEventListener("pointerdown",()=>{
 
 /* ---------- musik ---------- */
 (function(){
-  const a=new Audio("thejeblogs.mp3"),mu=$("kmu"),bt=$("kmb"),mm=$("kmm"),vl=$("kmv"),nn=$("kmn");
+  const a=new Audio("thejeblogs_mp3.mp3"),mu=$("kmu"),bt=$("kmb"),mm=$("kmm"),vl=$("kmv"),nn=$("kmn");
   a.loop=true;a.preload="auto";
   let v=50,muted=false,started=false;
   try{const s=localStorage.getItem("ky_vol");if(s!==null&&!isNaN(+s))v=Math.min(100,Math.max(0,+s|0));muted=localStorage.getItem("ky_mute")==="1"}catch(e){}

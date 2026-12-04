@@ -72,6 +72,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #gmc{display:none;width:100%;height:auto;aspect-ratio:5/3;border-radius:14px;border:1px solid var(--line);touch-action:none;background:#0b0907}
 #gst{text-align:center;font-weight:700}
 #gh{text-align:center;color:var(--muted);font-size:13px}
+.ub{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--orange);color:#1a0d00;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex-shrink:0;box-sizing:border-box}
 /* lobby */
 .stage{perspective:800px}
 .logo{display:block;width:min(340px,80vw);height:auto;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s;filter:drop-shadow(0 6px 0 #3a1a00) drop-shadow(0 16px 14px rgba(0,0,0,.7)) drop-shadow(0 0 24px rgba(255,106,0,.4))}
@@ -404,6 +405,47 @@ function openAdd(o){$("adp").classList.toggle("open",!!o);if(o)lpMenu(false)}
 function lpMenu(o){$("lpm").classList.toggle("open",!!o)}
 let showArch=false;
 const PUB="KYPUB2";
+let pres=null,presRef=null,presConn=null;
+function startPres(){
+  if(!db||!authed||presRef)return;
+  const r=db.ref("presence/"+cid),T=firebase.database.ServerValue.TIMESTAMP;presRef=r;
+  presConn=db.ref(".info/connected");
+  presConn.on("value",x=>{if(!x.val())return;r.onDisconnect().set({on:false,ts:T}).then(()=>{if(presRef===r&&!document.hidden)r.set({on:true,ts:T})}).catch(()=>{})},()=>{});
+}
+function stopPres(){
+  if(presConn){try{presConn.off()}catch(e){}presConn=null}
+  const r=presRef;presRef=null;
+  return r?withTimeout(r.set({on:false,ts:firebase.database.ServerValue.TIMESTAMP}),3000).catch(()=>{}):Promise.resolve();
+}
+/* pantau semua ruang teman: pesan masuk saat tidak sedang di ruang itu -> badge, bunyi, notifikasi */
+const wRefs={};
+function wSnip(v){return v.kind==="file"?"📄 "+(v.fname||"File"):v.kind==="voice"?"🎤 Voice note":(v.t||"").slice(0,100)}
+function watchRoom(k){
+  const r=db.ref("rooms/"+k+"/msgs").orderByChild("ts").limitToLast(25);let ld=false;
+  const c0=chats.find(x=>x.code===k);
+  if(c0){c0.unread=0;if(!c0.rd)c0.rd=c0.ts||Date.now()}
+  const fn=s=>{
+    const v=s.val(),c=chats.find(x=>x.code===k);
+    if(!v||!c||v.deleted||v.from===cid||(ready&&code===k)||(v.ts||0)<=(c.rd||0))return;
+    c.unread=(c.unread||0)+1;c.last=wSnip(v);c.ts=Math.max(c.ts||0,v.ts||0);
+    if(!ld)return;
+    c.arch=false;chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();
+    const n=c.name||v.name||"Pesan baru",b=wSnip(v);
+    ding();toast(n+": "+b);
+    if(away()){unread++;document.title="("+unread+") kycoding";notify(n,b,"ky"+k)}
+  };
+  wRefs[k]={r:r,fn:fn};
+  r.on("child_added",fn,()=>{});
+  r.once("value").then(()=>{ld=true;chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats()}).catch(()=>{ld=true});
+}
+function unwatchRoom(k){const w=wRefs[k];if(w){try{w.r.off("child_added",w.fn)}catch(e){}delete wRefs[k]}}
+function watchRooms(){
+  if(!db||!authed)return;
+  const keep={};
+  chats.forEach(c=>{if(c.pending||c.code===PUB)return;keep[c.code]=1;if(!wRefs[c.code])watchRoom(c.code)});
+  Object.keys(wRefs).forEach(k=>{if(!keep[k])unwatchRoom(k)});
+}
+function stopWatch(){Object.keys(wRefs).forEach(unwatchRoom)}
 const QOD=["Kalah itu guru paling jujur, belajar darinya lalu bangkit lagi.","Satu baris kode hari ini lebih baik daripada seribu rencana besok.","Teman yang baik bikin match terasa lebih seru, menang atau kalah.","Sabar itu skill, dan skill dilatih setiap hari.","Bug terbesar sering muncul dari asumsi yang tidak dicek.","Jangan bandingkan levelmu dengan orang lain, bandingkan dengan dirimu kemarin.","Kerja tim membuat yang berat jadi ringan.","Mulai dulu, sempurnakan belakangan.","Istirahat bukan menyerah, itu cara mengisi ulang energi.","Hari ini cukup lebih baik satu persen dari kemarin.","Kesalahan kecil yang diperbaiki cepat tidak akan jadi masalah besar.","Dengarkan timmu, strategi terbaik sering lahir dari obrolan singkat.","Konsisten mengalahkan semangat yang cuma sesaat.","Orang hebat dulunya juga pemula yang tidak berhenti mencoba.","Tanya saat bingung, itu tanda kamu serius belajar.","Rapikan kode seperti merapikan kamar, hati jadi tenang.","Kemenangan terbaik adalah saat semua temanmu ikut senang.","Jangan takut gagal, takutlah kalau tidak pernah mencoba.","Satu langkah kecil tetap membawamu maju.","Bicara baik itu gratis, tapi nilainya mahal.","Fokus pada prosesnya, hasil akan menyusul.","Hargai waktu temanmu seperti kamu menghargai waktumu.","Error bukan musuh, ia petunjuk arah yang jujur.","Tidur cukup membuat otak dan jari bekerja lebih baik.","Belajar sedikit tiap hari lebih kuat daripada sekali banyak lalu lupa.","Jadilah teman satu tim yang ingin kamu miliki.","Tantangan hari ini adalah cerita kemenangan esok.","Tenang saat terdesak, di situlah keputusan terbaik dibuat.","Terima kasih adalah kata kecil dengan dampak besar.","Jangan menunda, kebiasaan baik dimulai dari hari ini.","Gagal sekali bukan akhir, menyerah barulah akhir.","Percaya prosesmu, setiap level butuh waktu.","Rendah hati saat menang, tegar saat kalah.","Ide sederhana yang dikerjakan lebih berharga daripada ide hebat yang disimpan.","Kabarkan temanmu hari ini, mungkin ia sedang butuh disapa.","Catat yang kamu pelajari, ingatan bisa lupa tapi catatan tidak.","Semangat itu menular, mulailah dari dirimu.","Kode yang jelas dibaca orang lain dengan senyum.","Berani minta maaf adalah tanda kuat, bukan lemah.","Hari baru, peluang baru, mulai lagi dengan kepala tegak.","Mabar paling seru adalah mabar yang saling menjaga."];
 function paintQOD(){const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);$("qt").textContent="“"+QOD[d%QOD.length]+"”"}
 const phCache={},phLoad={};
@@ -492,7 +534,7 @@ function listenFriends(){
       else{c.pending=false;c.fr=true;if(!c.name&&f.name)c.name=f.name}
     });
     chats=chats.filter(c=>!c.fr||c.pending||Object.keys(friends).some(k=>friends[k].room===c.code));
-    chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();
+    chats.sort((a,b)=>b.ts-a.ts);saveChats();renderChats();watchRooms();
   },()=>{});
 }
 function delFriend(c){
@@ -539,7 +581,7 @@ function renderChats(){
   }
   v.forEach(c=>{
     const d=document.createElement("div");d.className="ci";
-    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx ar" aria-label="${showArch?"Keluarkan dari arsip":"Arsipkan"}">${showArch?"📤":"📥"}</button><button class="cx" aria-label="Hapus teman">🗑</button>`;
+    d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div>${c.unread>0?`<span class="ub">${c.unread>99?"99+":c.unread}</span>`:""}<button class="cx ar" aria-label="${showArch?"Keluarkan dari arsip":"Arsipkan"}">${showArch?"📤":"📥"}</button><button class="cx" aria-label="Hapus teman">🗑</button>`;
     listPhoto(c,d.querySelector(".av"));
     d.onclick=e=>{
       if(e.target.closest(".ar")){c.arch=!c.arch;saveChats();renderChats();toast(c.arch?"Chat diarsipkan.":"Chat dikeluarkan dari arsip.");return}
@@ -642,11 +684,14 @@ function showChat(host,fn){
   $("lobby").style.display="none";$("chat").style.display="flex";
   $("rc").textContent=myFC;$("msgs").innerHTML="";els={};mm={};acked={};friendOn=false;loaded=false;clearBar();hideMenu();
   try{localStorage.setItem("ky_act",code)}catch(e){}
-  if(code!==PUB)touchChat(code,{});
+  if(code!==PUB)touchChat(code,{unread:0});
+  pres=null;
   $("callBtn").style.display=code===PUB?"none":"";
   sys(code===PUB?"Chat publik. Semua pengguna bisa melihat pesan di sini.":host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
   if(code===PUB){myPeerId="";$("hn").textContent="Chat Publik";$("hs").textContent="menghubungkan...";$("hs").className="st";$("hav").className="av";$("hav").textContent="🌐"}else initPeer();
   startSync();keepOn();
+  const pu=Object.keys(friends).find(k=>friends[k].room===code);
+  if(pu&&db&&code!==PUB){const pr=db.ref("presence/"+pu),pf=x=>{pres=x.val();setStatus(friendOn)};pr.on("value",pf,()=>{});syncRefs.push([pr,"value",pf])}
   try{if(!(history.state&&history.state.ky))history.pushState({ky:1},"")}catch(e){}
   $("inp").focus();
 }
@@ -691,8 +736,15 @@ function onMembers(s){
     if(friendOn){friendOn=false;setStatus(false);sys(esc(peerName||"Teman")+" keluar dari chat.")}
   }
 }
+function lastSeen(ts){
+  const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),h=hm(ts);
+  if(ts>=t0)return "hari ini pukul "+h;
+  if(ts>=t0-864e5)return "kemarin pukul "+h;
+  return new Date(ts).toLocaleDateString("id-ID")+" "+h;
+}
 function setStatus(on){
-  $("hs").textContent=on?"online":"tidak terhubung";$("hs").className="st"+(on?" on":"");
+  const o=on||!!(pres&&pres.on);
+  $("hs").textContent=o?"online":(pres&&pres.ts?"terakhir dilihat "+lastSeen(pres.ts):"tidak terhubung");$("hs").className="st"+(o?" on":"");
 }
 function leave(){
   endCall();stopRec(false);clearBar();hideMenu();keepOff();
@@ -700,7 +752,7 @@ function leave(){
   syncRefs.forEach(x=>{try{x[0].off(x[1],x[2])}catch(e){}});syncRefs=[];
   if(db&&code){const me=db.ref("rooms/"+code+"/members/"+cid);try{me.onDisconnect().cancel()}catch(e){}me.remove().catch(()=>{})}
   if(peer)try{peer.destroy()}catch(e){}
-  peer=null;ready=false;peerName="";peerUid="";peerPhoto="";otherPeer=null;friendOn=false;acked={};mm={};
+  peer=null;pres=null;ready=false;peerName="";peerUid="";peerPhoto="";otherPeer=null;friendOn=false;acked={};mm={};
   $("chat").style.display="none";$("lobby").style.display="flex";
   $("hn").textContent="Menunggu teman...";$("hs").textContent="teman belum bergabung";$("hs").className="st";$("hav").className="av me";$("hav").innerHTML=ICON;
   $("jc").value="";setErr("");openAdd(false);lpMenu(false);
@@ -724,7 +776,7 @@ function onMsg(s){
     else m.t=v.t||"";
   }
   addMsg(m);
-  if(!m.del&&code!==PUB)touchChat(code,Object.assign({last:(me?"Kamu: ":"")+snip(m),ts:m.ts},me?{}:{arch:false}));
+  if(!m.del&&code!==PUB)touchChat(code,Object.assign({last:(me?"Kamu: ":"")+snip(m),ts:m.ts,rd:Math.max((chats.find(x=>x.code===code)||{}).rd||0,m.ts)},me?{}:{arch:false}));
   if(acked[id])tick(id);
   if(!me&&!acked[id])db.ref("rooms/"+code+"/acks/"+id).set(true).catch(()=>{});
   if(!me&&loaded&&!m.del){
@@ -906,7 +958,7 @@ function afterProf(){
   if(!ready)$("lobby").style.display="flex";
   $("nick").value=prof.name.slice(0,16);
   try{localStorage.setItem("ky_nick",$("nick").value)}catch(e){}
-  loadChats();renderChats();listenFriends();listenInv();
+  loadChats();renderChats();listenFriends();listenInv();startPres();watchRooms();
   reg();
   try{const act=localStorage.getItem("ky_act");if(act&&!ready){joinRoom(act)}}catch(e){}
 }
@@ -1348,7 +1400,7 @@ function outAcc(){
   try{localStorage.removeItem("ky_act")}catch(e){}
   if(ready)leave();
   const go=()=>location.reload();
-  if(auth)auth.signOut().then(go,go);else go();
+  if(auth)Promise.resolve(stopPres()).then(()=>auth.signOut()).then(go,go);else go();
 }
 $("alo").onclick=outAcc;$("plo").onclick=outAcc;
 $("agg").onclick=gAuth;$("apf").onclick=()=>{lpMenu(false);openProf(false)};
@@ -1380,11 +1432,12 @@ if(auth)auth.onAuthStateChanged(u=>{
     loginInfo(u);
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
-    authed=false;stopInv();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
+    authed=false;stopInv();stopWatch();stopPres();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
 addEventListener("pointerdown",()=>{ac()});
 document.addEventListener("visibilitychange",()=>{
+  if(presRef)presRef.set({on:!document.hidden,ts:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
   if(!document.hidden){if(call&&cStart)wlOn();if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}}
   if(document.hidden||!ready)return;
   if(ka&&ka.paused)ka.play().catch(()=>{});

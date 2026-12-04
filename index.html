@@ -47,6 +47,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes glow{to{filter:drop-shadow(0 0 34px rgba(255,184,0,.95))}}
 @keyframes scan{from{top:0}to{top:100%}}
 @media (prefers-reduced-motion:reduce){#icode{animation:none}#intro .ln{display:none}.w1 span,.w2 span{opacity:1;transform:none;animation:none}.bar2{width:min(300px,70vw);animation:none}.tag,.enter{opacity:1;animation:none}.w2{animation:none}}
+#intro{transition:opacity .7s,visibility .7s,transform .8s ease,filter .8s ease}
+#intro.out{transform:scale(1.08);filter:blur(6px)}
+#intro::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 45%,rgba(255,106,0,.28),transparent 55%);animation:breathe 4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes breathe{from{transform:scale(.85);opacity:.55}to{transform:scale(1.15);opacity:1}}
+.w1 span{text-shadow:0 0 18px rgba(255,184,0,.4)}
+.w2 span{background-image:linear-gradient(180deg,#fff0a0,#ffc400 30%,#ff6a00 60%,#ffc400 85%,#fff0a0);background-size:100% 220%;animation:slam .55s ease-out forwards,shine 2.2s ease-in-out infinite alternate;animation-delay:calc(var(--i)*.13s + 2.3s),calc(var(--i)*.13s + 2.9s)}
+@keyframes shine{from{background-position:0 0}to{background-position:0 100%}}
+.rg{position:absolute;left:50%;top:45%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:radial-gradient(circle,transparent 58%,rgba(255,184,0,.55) 61%,transparent 68%);opacity:0;animation:ring 1.6s ease-out forwards;pointer-events:none}
+@keyframes ring{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(14)}}
+@media (prefers-reduced-motion:reduce){#intro::before{animation:none}.w2 span{animation:none}.rg{display:none}}
+#qod{width:100%;max-width:380px;box-sizing:border-box;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,184,0,.22);background:rgba(255,184,0,.06);text-align:center}
+#qod .qh{font-size:12px;font-weight:700;color:var(--yellow);letter-spacing:.5px;margin-bottom:4px}
+#qod .qt{font-size:14px;font-style:italic;color:#f3ece4}
 /* lobby */
 .stage{perspective:800px}
 .logo{display:block;width:min(340px,80vw);height:auto;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s;filter:drop-shadow(0 6px 0 #3a1a00) drop-shadow(0 16px 14px rgba(0,0,0,.7)) drop-shadow(0 0 24px rgba(255,106,0,.4))}
@@ -255,7 +268,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
 <div class="app">
   <div id="toast"></div>
   <div class="mnu" id="mnu"><button data-a="r">↩ Balas</button><button data-a="e">✎ Edit</button><button data-a="d">🗑 Hapus</button></div>
-  <div id="cov"><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay playsinline></audio></div>
+  <div id="cov"><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb" id="pip" aria-label="Jendela melayang" style="display:none">⧉</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay playsinline></audio></div>
 
   <section id="auth">
     <div class="stage"><img class="logo" src="logo.png" alt="Logo kycoding"></div>
@@ -303,6 +316,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
     </div>
     <div class="lbd">
     <div class="stage"><img class="logo" id="logo" src="logo.png" alt="Logo kycoding"></div>
+    <div id="qod"><div class="qh">💬 Kata-kata hari ini</div><div class="qt" id="qt"></div></div>
     <div class="or" id="rqt" style="display:none">Permintaan pertemanan</div>
     <div id="rq" aria-label="Permintaan pertemanan"></div>
     <div id="cl" aria-label="Daftar chat tersimpan"></div>
@@ -369,6 +383,17 @@ function openAdd(o){$("adp").classList.toggle("open",!!o);if(o)lpMenu(false)}
 function lpMenu(o){$("lpm").classList.toggle("open",!!o)}
 let showArch=false;
 const PUB="KYPUB2";
+const QOD=["Kalah itu guru paling jujur, belajar darinya lalu bangkit lagi.","Satu baris kode hari ini lebih baik daripada seribu rencana besok.","Teman yang baik bikin match terasa lebih seru, menang atau kalah.","Sabar itu skill, dan skill dilatih setiap hari.","Bug terbesar sering muncul dari asumsi yang tidak dicek.","Jangan bandingkan levelmu dengan orang lain, bandingkan dengan dirimu kemarin.","Kerja tim membuat yang berat jadi ringan.","Mulai dulu, sempurnakan belakangan.","Istirahat bukan menyerah, itu cara mengisi ulang energi.","Hari ini cukup lebih baik satu persen dari kemarin.","Kesalahan kecil yang diperbaiki cepat tidak akan jadi masalah besar.","Dengarkan timmu, strategi terbaik sering lahir dari obrolan singkat.","Konsisten mengalahkan semangat yang cuma sesaat.","Orang hebat dulunya juga pemula yang tidak berhenti mencoba.","Tanya saat bingung, itu tanda kamu serius belajar.","Rapikan kode seperti merapikan kamar, hati jadi tenang.","Kemenangan terbaik adalah saat semua temanmu ikut senang.","Jangan takut gagal, takutlah kalau tidak pernah mencoba.","Satu langkah kecil tetap membawamu maju.","Bicara baik itu gratis, tapi nilainya mahal.","Fokus pada prosesnya, hasil akan menyusul.","Hargai waktu temanmu seperti kamu menghargai waktumu.","Error bukan musuh, ia petunjuk arah yang jujur.","Tidur cukup membuat otak dan jari bekerja lebih baik.","Belajar sedikit tiap hari lebih kuat daripada sekali banyak lalu lupa.","Jadilah teman satu tim yang ingin kamu miliki.","Tantangan hari ini adalah cerita kemenangan esok.","Tenang saat terdesak, di situlah keputusan terbaik dibuat.","Terima kasih adalah kata kecil dengan dampak besar.","Jangan menunda, kebiasaan baik dimulai dari hari ini.","Gagal sekali bukan akhir, menyerah barulah akhir.","Percaya prosesmu, setiap level butuh waktu.","Rendah hati saat menang, tegar saat kalah.","Ide sederhana yang dikerjakan lebih berharga daripada ide hebat yang disimpan.","Kabarkan temanmu hari ini, mungkin ia sedang butuh disapa.","Catat yang kamu pelajari, ingatan bisa lupa tapi catatan tidak.","Semangat itu menular, mulailah dari dirimu.","Kode yang jelas dibaca orang lain dengan senyum.","Berani minta maaf adalah tanda kuat, bukan lemah.","Hari baru, peluang baru, mulai lagi dengan kepala tegak.","Mabar paling seru adalah mabar yang saling menjaga."];
+function paintQOD(){const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);$("qt").textContent="“"+QOD[d%QOD.length]+"”"}
+const phCache={},phLoad={};
+function listPhoto(c,av){
+  const u=Object.keys(friends).find(k=>friends[k].room===c.code);
+  if(!u||!db||!av)return;
+  const set=v=>{if(okPhoto(v)){av.textContent="";const im=document.createElement("img");im.src=v;im.alt="";av.appendChild(im)}};
+  if(u in phCache){set(phCache[u]);return}
+  if(phLoad[u])return;phLoad[u]=1;
+  db.ref("profiles/"+u+"/photo").once("value").then(s=>{phCache[u]=s.val()||"";renderChats()}).catch(()=>{delete phLoad[u]});
+}
 function paintLP(){
   const a=$("lpf");a.textContent="";
   if(prof.photo){const im=document.createElement("img");im.src=prof.photo;im.alt="";a.appendChild(im)}
@@ -397,11 +422,11 @@ function tone(f,t0,d,v){
 function ding(){tone(880,0,.15,.25);tone(1320,.15,.25,.25)}
 function ringBurst(){tone(440,0,.4,.3);tone(480,0,.4,.3);tone(440,.5,.4,.3);tone(480,.5,.4,.3)}
 function startRing(){stopRing();ringBurst();ringI=setInterval(ringBurst,2500);try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}}
-function stopRing(){clearInterval(ringI);ringI=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+function stopRing(){clearInterval(ringI);ringI=null;clearCallNotif();try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 function away(){return document.hidden||!document.hasFocus()}
 function notify(t,b,g){
   if(!("Notification" in window)||Notification.permission!=="granted"||!away())return;
-  const o={body:b,tag:g||"ky",renotify:true,vibrate:[200,100,200]};
+  const o={body:b,tag:g||"ky",renotify:true,vibrate:g==="kycall"?[400,200,400,200,400]:[200,100,200],requireInteraction:g==="kycall"};
   try{const n=new Notification(t,o);n.onclick=()=>{try{window.focus();n.close()}catch(e){}}}
   catch(e){try{navigator.serviceWorker.ready.then(r=>r.showNotification(t,o)).catch(()=>{})}catch(x){}}
 }
@@ -494,6 +519,7 @@ function renderChats(){
   v.forEach(c=>{
     const d=document.createElement("div");d.className="ci";
     d.innerHTML=`<div class="av">${esc((c.name||"?")[0].toUpperCase())}</div><div class="cm"><div class="cn">${esc(c.name||"Ruangan "+c.code)}</div><div class="cs">${esc(c.last||c.code)}</div></div><div class="cw">${hm(c.ts)}</div><button class="cx ar" aria-label="${showArch?"Keluarkan dari arsip":"Arsipkan"}">${showArch?"📤":"📥"}</button><button class="cx" aria-label="Hapus teman">🗑</button>`;
+    listPhoto(c,d.querySelector(".av"));
     d.onclick=e=>{
       if(e.target.closest(".ar")){c.arch=!c.arch;saveChats();renderChats();toast(c.arch?"Chat diarsipkan.":"Chat dikeluarkan dari arsip.");return}
       if(e.target.closest(".cx")){if(confirm("Hapus "+(c.name||"teman ini")+" dari daftar teman? Kalian harus berteman lagi untuk chat."))delFriend(c);return}
@@ -506,6 +532,7 @@ function renderChats(){
 let ka=null;
 function keepOn(){
   try{
+    if(navigator.locks&&!keepOn.l){keepOn.l=1;navigator.locks.request("ky_keep",()=>new Promise(()=>{})).catch(()=>{})}
     if(!ka){
       const n=8000,v=new DataView(new ArrayBuffer(44+n));
       const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
@@ -939,6 +966,8 @@ p.on("call",c=>{
 })}
 function iceWatch(c,s){if(call===c&&s==="failed"){toast("Koneksi suara gagal. Periksa jaringan kedua pihak.");endCall()}}
 function showCall(t,inc){
+  $("pip").style.display="documentPictureInPicture" in window?"block":"none";
+  try{navigator.mediaSession.setActionHandler("enterpictureinpicture",()=>{pipOpen()})}catch(e){}
   $("cov").style.display="flex";$("ct").textContent=t;$("acc").style.display=inc?"block":"none";
   const cv=$("cav");cv.textContent=(peerName||"?")[0].toUpperCase();
   if(peerPhoto){cv.textContent="";const im=document.createElement("img");im.src=peerPhoto;im.alt="";cv.appendChild(im)}
@@ -951,7 +980,7 @@ function playRemote(s){
   ra.play().catch(()=>{toast("Ketuk layar untuk mengaktifkan suara.");addEventListener("pointerdown",()=>{ra.play().catch(()=>{})},{once:true})});
   try{const a=ac();if(a&&!ra._wa){ra._wa=1;a.createMediaStreamSource(s).connect(a.destination);ra.muted=true}}catch(e){}
   s.getAudioTracks().forEach(t=>{t.enabled=true});
-  if(cStart)return;cStart=Date.now();
+  if(cStart)return;cStart=Date.now();wlOn();
   const c0=call;
   setTimeout(async()=>{try{
     if(!c0||call!==c0||!c0.peerConnection)return;
@@ -988,7 +1017,36 @@ function endCall(s){
   try{c&&c.close()}catch(e){}
   if(localS){localS.getTracks().forEach(t=>t.stop());localS=null}
   clearInterval(cT);cStart=0;$("cov").style.display="none";$("ra").srcObject=null;
+  pipClose();wlOff();try{navigator.mediaSession.setActionHandler("enterpictureinpicture",null)}catch(e){}
   try{if(ready&&ka)ka.play().catch(()=>{})}catch(e){}
+}
+
+/* panggilan di luar apk/browser: jendela melayang, layar tetap menyala, notifikasi */
+let pipW=null,pipI=null,wl=null;
+function clearCallNotif(){try{navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"kycall"}).then(l=>l.forEach(n=>n.close()))).catch(()=>{})}catch(e){}}
+async function wlOn(){try{if("wakeLock" in navigator&&!wl&&!document.hidden){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){wl=null}}
+function wlOff(){try{if(wl)wl.release()}catch(e){}wl=null}
+async function pipOpen(){
+  if(!("documentPictureInPicture" in window)||pipW||!call)return;
+  try{
+    const cs=getComputedStyle(document.documentElement),g=cs.getPropertyValue("--green")||"#22c55e",r=cs.getPropertyValue("--red")||"#ef4444";
+    const w=await documentPictureInPicture.requestWindow({width:300,height:210}),d=w.document;
+    pipW=w;
+    d.body.style.cssText="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0b0907;color:#f3ece4;font:600 15px system-ui,sans-serif";
+    const t=d.createElement("div"),row=d.createElement("div");
+    row.style.cssText="display:flex;gap:16px";t.style.cssText="text-align:center;padding:0 10px";
+    const mk=(id,bg)=>{const b=d.createElement("button");b.style.cssText="width:56px;height:56px;border-radius:50%;border:0;font-size:24px;cursor:pointer;color:#fff;background:"+bg;b.onclick=()=>{const e=$(id);if(e)e.click()};row.appendChild(b);return b};
+    const ba=mk("acc",g),bm=mk("mute","#3a3a3a"),bh=mk("hang",r);
+    ba.textContent="📞";bh.textContent="✖";
+    d.body.append(t,row);
+    const up=()=>{t.textContent=$("ct").textContent;ba.style.display=$("acc").style.display==="none"?"none":"block";bm.textContent=$("mute").textContent};
+    up();pipI=setInterval(up,400);
+    w.addEventListener("pagehide",pipClose);
+  }catch(e){pipW=null}
+}
+function pipClose(){
+  const w=pipW;if(!w)return;pipW=null;clearInterval(pipI);pipI=null;
+  try{w.close()}catch(e){}
 }
 
 /* ---------- voice note ---------- */
@@ -1055,11 +1113,11 @@ $("pf").onchange=e=>{
   im.onerror=()=>{URL.revokeObjectURL(u);perr("Gambar tidak bisa dibaca.")};
   im.src=u;
 };
-$("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
+$("pip").onclick=pipOpen;$("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
 $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
 $("mute").onclick=()=>{if(!localS)return;const t=localS.getAudioTracks()[0];t.enabled=!t.enabled;$("mute").textContent=t.enabled?"🎙":"🔇"};
 $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,l=$("logo");l.style.setProperty("--ry",x*30+"deg");l.style.setProperty("--rx",-y*22+"deg")});
-renderChats();
+renderChats();paintQOD();setInterval(paintQOD,60000);
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
     cid=u.uid;authed=true;loadFC();$("auth").style.display="none";if(window.kyMusic)window.kyMusic.start();
@@ -1071,6 +1129,7 @@ if(auth)auth.onAuthStateChanged(u=>{
 });else $("auth").style.display="flex";
 addEventListener("pointerdown",()=>{ac()});
 document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){if(call&&cStart)wlOn();if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}}
   if(document.hidden||!ready)return;
   if(ka&&ka.paused)ka.play().catch(()=>{});
   ac();
@@ -1131,17 +1190,21 @@ addEventListener("pointerdown",()=>{
   "Player".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c;s.style.setProperty("--i",i);$("w2").appendChild(s)});
   const txt='kycoding';let n=0;
   const ty=setInterval(()=>{$("icode").textContent=txt.slice(0,++n)+(n<txt.length?"▌":"");if(n>=txt.length)clearInterval(ty)},rm?0:55);
-  const cv=$("emb"),cx=cv.getContext("2d");let W,H,ps=[],raf;
+  const cv=$("emb"),cx=cv.getContext("2d");let W,H,ps=[],sp=[],raf;
   function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener("resize",size);
-  for(let i=0;i<45;i++)ps.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.6,v:Math.random()*.9+.3,a:Math.random()});
+  for(let i=0;i<70;i++)ps.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.6,v:Math.random()*.9+.3,a:Math.random()});
   function loop(){
-    cx.clearRect(0,0,W,H);
+    cx.clearRect(0,0,W,H);cx.globalCompositeOperation="lighter";
     ps.forEach(p=>{p.y-=p.v;p.x+=Math.sin(p.y/40)*.3;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
-      cx.beginPath();cx.fillStyle="rgba(255,"+(120+p.a*100|0)+",0,"+(.25+p.a*.55)+")";cx.arc(p.x,p.y,p.r,0,7);cx.fill()});
+      cx.beginPath();cx.fillStyle="rgba(255,"+(120+p.a*100|0)+",0,"+(.25+p.a*.55)+")";cx.arc(p.x,p.y,p.r,0,7);cx.fill();cx.beginPath();cx.fillStyle="rgba(255,140,0,"+(p.a*.08)+")";cx.arc(p.x,p.y,p.r*4,0,7);cx.fill()});
+    sp=sp.filter(q=>q.l>0);sp.forEach(q=>{q.x+=q.dx;q.y+=q.dy;q.dx*=.96;q.dy=q.dy*.96+.05;q.l-=.014;cx.beginPath();cx.fillStyle="rgba(255,"+(150+q.l*100|0)+",40,"+Math.max(0,q.l)+")";cx.arc(q.x,q.y,q.r,0,7);cx.fill()});
     raf=requestAnimationFrame(loop);
   }
   if(!rm)loop();
   let done=false;
+  function burst(n){if(done)return;for(let i=0;i<n;i++){const a=Math.random()*6.283,s=Math.random()*5+1.5;sp.push({x:W/2,y:H*.45,dx:Math.cos(a)*s,dy:Math.sin(a)*s,l:1,r:Math.random()*2+.8})}}
+  function ring(){if(done)return;const e=document.createElement("div");e.className="rg";it.appendChild(e);setTimeout(()=>e.remove(),1700)}
+  if(!rm)[2300,3100].forEach((t,i)=>setTimeout(()=>{ring();burst(i?30:55)},t));
   function close(){if(done)return;done=true;it.classList.add("out");setTimeout(()=>{cancelAnimationFrame(raf);it.remove()},800)}
   $("enter").onclick=close;
   setTimeout(()=>$("enter").focus(),rm?100:4100);

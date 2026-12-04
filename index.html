@@ -368,6 +368,7 @@ function name(){
 function openAdd(o){$("adp").classList.toggle("open",!!o);if(o)lpMenu(false)}
 function lpMenu(o){$("lpm").classList.toggle("open",!!o)}
 let showArch=false;
+const PUB="KYPUB2";
 function paintLP(){
   const a=$("lpf");a.textContent="";
   if(prof.photo){const im=document.createElement("img");im.src=prof.photo;im.alt="";a.appendChild(im)}
@@ -478,6 +479,7 @@ function touchChat(k,o){
 }
 function renderChats(){
   const l=$("cl");l.innerHTML="";
+  if(!showArch){const p=document.createElement("div");p.className="ci";p.innerHTML=`<div class="av">🌐</div><div class="cm"><div class="cn">Chat Publik</div><div class="cs">Semua pengguna bisa ikut ngobrol</div></div>`;p.onclick=()=>joinRoom(PUB);l.appendChild(p)}
   const all=chats.filter(c=>!c.pending),na=all.filter(c=>c.arch).length;
   if(!na)showArch=false;
   const b=$("arb");b.style.display=(na||showArch)?"block":"none";
@@ -567,6 +569,7 @@ function tryCreate(n,f,fn,fu,old){
 function joinRoom(k0){
   myName=name();if(!myName)return;
   const k=(typeof k0==="string"?k0:"").trim().toUpperCase();
+  if(k===PUB){joinPub();return}
   if(k.length!==6){setErr("Kode chat terdiri dari 6 karakter.");return}
   if(!needDb())return;
   setErr("");$("mk").disabled=$("jn").disabled=true;
@@ -580,14 +583,22 @@ function joinRoom(k0){
     code=k;showChat(false);
   }).catch(e=>{setErr(errMsg(e));if(e&&(e.code==="nf"||e.code==="full")){try{if(localStorage.getItem("ky_act")===k)localStorage.removeItem("ky_act")}catch(x){}}});
 }
+function joinPub(){
+  if(!needDb())return;
+  const ref=db.ref("rooms/"+PUB+"/meta");
+  withTimeout(ref.once("value"),12000).then(s=>s.exists()?s:withTimeout(ref.set({host:cid,ts:Date.now()}),12000).catch(()=>{}).then(()=>withTimeout(ref.once("value"),12000)))
+    .then(s=>{if(!s.exists())throw{code:"nf"};code=PUB;showChat(false)}).catch(e=>setErr(errMsg(e)));
+}
 function showChat(host,fn){
   ready=true;
   $("lobby").style.display="none";$("chat").style.display="flex";
   $("rc").textContent=myFC;$("msgs").innerHTML="";els={};mm={};acked={};friendOn=false;loaded=false;clearBar();hideMenu();
   try{localStorage.setItem("ky_act",code)}catch(e){}
-  touchChat(code,{});
-  sys(host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
-  initPeer();startSync();keepOn();
+  if(code!==PUB)touchChat(code,{});
+  $("callBtn").style.display=code===PUB?"none":"";
+  sys(code===PUB?"Chat publik. Semua pengguna bisa melihat pesan di sini.":host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
+  if(code===PUB){myPeerId="";$("hn").textContent="Chat Publik";$("hs").textContent="menghubungkan...";$("hs").className="st";$("hav").className="av";$("hav").textContent="🌐"}else initPeer();
+  startSync();keepOn();
   try{if(!(history.state&&history.state.ky))history.pushState({ky:1},"")}catch(e){}
   $("inp").focus();
 }
@@ -619,6 +630,7 @@ function startSync(){
   base.child("msgs").orderByChild("ts").limitToLast(25).once("value",()=>{loaded=true}).catch(()=>{loaded=true});
 }
 function onMembers(s){
+  if(code===PUB){let n=0;s.forEach(()=>{n++});$("hs").textContent=n+" online";$("hs").className="st on";return}
   let o=null,ok=null;s.forEach(c=>{if(c.key!==cid&&!o){o=c.val();ok=c.key}});
   if(o){
     const first=!friendOn;friendOn=true;
@@ -664,7 +676,7 @@ function onMsg(s){
     else m.t=v.t||"";
   }
   addMsg(m);
-  if(!m.del)touchChat(code,Object.assign({last:(me?"Kamu: ":"")+snip(m),ts:m.ts},me?{}:{arch:false}));
+  if(!m.del&&code!==PUB)touchChat(code,Object.assign({last:(me?"Kamu: ":"")+snip(m),ts:m.ts},me?{}:{arch:false}));
   if(acked[id])tick(id);
   if(!me&&!acked[id])db.ref("rooms/"+code+"/acks/"+id).set(true).catch(()=>{});
   if(!me&&loaded&&!m.del){
@@ -691,6 +703,7 @@ function fill(b,m){
   let h="";
   if(m.del)h+=`<div class="tx del">🚫 Pesan ini telah dihapus</div>`;
   else{
+    if(code===PUB&&!m.me&&m.name)h+=`<div class="tx" style="font-weight:700;font-size:12px;opacity:.8">${esc(m.name)}</div>`;
     if(m.rp)h+=`<div class="q" data-q="${esc(m.rp)}"><b>${esc(m.rn||"")}</b><span>${esc(m.rt||"")}</span></div>`;
     if(m.file)h+=`<div class="file">📄 <div>${esc(m.file)}<br><a href="${m.url}" download="${esc(m.file)}">Unduh (${Math.max(1,Math.round(m.size/1024))} KB)</a></div></div>`;
     if(m.voice)h+=`<audio controls src="${m.voice}"></audio>`;
@@ -1049,11 +1062,11 @@ $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClie
 renderChats();
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
-    cid=u.uid;authed=true;loadFC();$("auth").style.display="none";
+    cid=u.uid;authed=true;loadFC();$("auth").style.display="none";if(window.kyMusic)window.kyMusic.start();
     loginInfo(u);
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
-    authed=false;$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
+    authed=false;if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
 addEventListener("pointerdown",()=>{ac()});
@@ -1161,7 +1174,7 @@ addEventListener("pointerdown",()=>{
   $("kmw").onclick=()=>pick((ti+1)%pl.length);
   $("kmy").onclick=()=>{if(Date.now()-st0<400)return;if(!started){start();return}if(a.paused){const q=a.play();if(q&&q.catch)q.catch(()=>{})}else a.pause()};
   function start(){
-    if(started)return;started=true;st0=Date.now();mu.style.display="flex";
+    if(started||!authed)return;started=true;st0=Date.now();mu.style.display="flex";
     const p=a.play();
     if(p&&p.catch)p.catch(()=>{started=false;ap()});
     ap();
@@ -1172,6 +1185,7 @@ addEventListener("pointerdown",()=>{
   mm.onclick=()=>{muted=!muted;if(!muted&&v===0)v=100;sv();ap()};
   bt.onclick=()=>{mu.classList.toggle("open");if(mu.classList.contains("open"))lpMenu(false)};
   $("enter").addEventListener("click",start);
+  window.kyMusic={start:start,stop:function(){started=false;a.pause();ap()}};
   start();
   ["pointerdown","keydown","touchstart"].forEach(t=>document.addEventListener(t,start,{passive:true}));
 })();

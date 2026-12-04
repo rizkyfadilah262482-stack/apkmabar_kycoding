@@ -101,6 +101,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cc .av{width:96px;height:96px;font-size:40px}#ct{font-size:18px;text-align:center}
 .crow{display:flex;gap:18px}.cb{width:62px;height:62px;border-radius:50%;font-size:26px;background:var(--panel2)}
 .cb.g{background:var(--green)}.cb.r{background:var(--red)}
+#rv,#lv{display:none;background:#000;object-fit:cover}
+#rv{position:absolute;inset:0;width:100%;height:100%}
+#lv{position:absolute;top:12px;right:12px;width:96px;height:128px;border-radius:12px;z-index:2;transform:scaleX(-1)}
+#cov.vid .cc{position:absolute;inset:0;justify-content:flex-end;z-index:1;padding-bottom:28px;text-shadow:0 1px 4px #000}
+#cov.vid .cc .av{display:none}
 .rcd{display:none;align-items:center;justify-content:space-between;padding:8px 16px;background:#3a1210;color:#ffb4ab;font-size:13px}
 .rcd button{color:var(--yellow);font-weight:700}
 .b audio{max-width:100%;height:36px}
@@ -281,7 +286,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
 <div class="app">
   <div id="toast"></div>
   <div class="mnu" id="mnu"><button data-a="r">↩ Balas</button><button data-a="e">✎ Edit</button><button data-a="d">🗑 Hapus</button></div>
-  <div id="cov"><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb" id="pip" aria-label="Jendela melayang" style="display:none">⧉</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay playsinline></audio></div>
+  <div id="cov"><video id="rv" autoplay playsinline muted></video><video id="lv" autoplay playsinline muted></video><div class="cc"><div class="av" id="cav">K</div><div id="ct"></div><div class="crow"><button class="cb g" id="acc" aria-label="Terima">📞</button><button class="cb" id="mute" aria-label="Bisukan">🎙</button><button class="cb" id="cam" aria-label="Kamera" style="display:none">📷</button><button class="cb" id="pip" aria-label="Jendela melayang" style="display:none">⧉</button><button class="cb r" id="hang" aria-label="Tutup">✖</button></div></div><audio id="ra" autoplay playsinline></audio></div>
 
   <div id="gmo">
     <div class="gmv" id="gm1"><p class="or">Pilih game untuk mabar bareng teman</p><button class="gpk" data-g="xox"><b>❌⭕</b>XOX (Tic-Tac-Toe)</button><button class="gpk" data-g="pong"><b>🏓</b>Pantul Bola</button><button class="btn alt" id="gx1">Tutup</button></div>
@@ -364,6 +369,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
       <div class="hm"><div class="hn" id="hn">Menunggu teman...</div><div class="st" id="hs">teman belum bergabung ybr banget dah:(</div></div>
       <button class="rc" id="rc" title="Salin kode pertemananku"></button>
       <button class="ic" id="callBtn" title="Telepon" aria-label="Telepon">📞</button>
+      <button class="ic" id="vcBtn" title="Video call" aria-label="Video call">🎥</button>
       <button class="ic" id="leave" title="Tutup chat" aria-label="Tutup chat">🚪</button>
     </div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
@@ -686,7 +692,7 @@ function showChat(host,fn){
   try{localStorage.setItem("ky_act",code)}catch(e){}
   if(code!==PUB)touchChat(code,{unread:0});
   pres=null;
-  $("callBtn").style.display=code===PUB?"none":"";
+  $("callBtn").style.display=$("vcBtn").style.display=code===PUB?"none":"";
   sys(code===PUB?"Chat publik. Semua pengguna bisa melihat pesan di sini.":host?`Permintaan pertemanan dikirim ke <b>${esc(fn||"teman")}</b>. Menunggu diterima.`:"Terhubung dengan teman.");
   if(code===PUB){myPeerId="";$("hn").textContent="Chat Publik";$("hs").textContent="menghubungkan...";$("hs").className="st";$("hav").className="av";$("hav").textContent="🌐"}else initPeer();
   startSync();keepOn();
@@ -1020,7 +1026,7 @@ function listenReq(){
 }
 
 /* ---------- telepon ---------- */
-let call=null,localS=null,cT=null,cStart=0;
+let call=null,localS=null,cT=null,cStart=0,callVid=false;
 function sigEnd(id){
   try{
     if(!peer||!peer.open||!id)return;
@@ -1033,11 +1039,15 @@ function bindCall(p){
 p.on("connection",d=>{d.on("data",x=>{if(x==="end"&&call&&call.peer===d.peer)endCall(true)})});
 p.on("call",c=>{
   if(call){c.close();return}
-  call=c;showCall((peerName||"Teman")+" menelepon...",true);startRing();notify("📞 Panggilan masuk",(peerName||"Teman")+" menelepon...","kycall");
+  callVid=!!(c.metadata&&c.metadata.video);call=c;showCall((peerName||"Teman")+(callVid?" video call...":" menelepon..."),true);startRing();notify(callVid?"🎥 Video call masuk":"📞 Panggilan masuk",(peerName||"Teman")+(callVid?" video call...":" menelepon..."),"kycall");
   c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);c.on("iceStateChanged",s=>iceWatch(c,s));
   setTimeout(()=>{if(call===c&&!cStart)endCall()},35000);
 })}
 function iceWatch(c,s){if(call===c&&s==="failed"){toast("Koneksi suara gagal. Periksa jaringan kedua pihak.");endCall()}}
+function vidChk(s){
+  if(!s||!s.getVideoTracks().length)return;
+  $("rv").srcObject=s;$("rv").style.display="block";$("cov").classList.add("vid");
+}
 function showCall(t,inc){
   $("pip").style.display="documentPictureInPicture" in window?"block":"none";
   try{navigator.mediaSession.setActionHandler("enterpictureinpicture",()=>{pipOpen()})}catch(e){}
@@ -1045,9 +1055,12 @@ function showCall(t,inc){
   const cv=$("cav");cv.textContent=(peerName||"?")[0].toUpperCase();
   if(peerPhoto){cv.textContent="";const im=document.createElement("img");im.src=peerPhoto;im.alt="";cv.appendChild(im)}
   $("mute").textContent="🎙";
+  $("cam").style.display=callVid?"block":"none";$("cam").textContent="📷";
+  if(callVid&&localS&&localS.getVideoTracks().length){$("lv").srcObject=localS;$("lv").style.display="block"}
 }
 function playRemote(s){
   stopRing();
+  if(callVid){vidChk(s);try{s.onaddtrack=()=>vidChk(s)}catch(e){}}
   try{if(ka)ka.pause()}catch(e){}
   const ra=$("ra");ra.srcObject=s;ra.muted=false;ra.volume=1;
   ra.play().catch(()=>{toast("Ketuk layar untuk mengaktifkan suara.");addEventListener("pointerdown",()=>{ra.play().catch(()=>{})},{once:true})});
@@ -1064,13 +1077,13 @@ function playRemote(s){
   }catch(e){}},6000);
   cT=setInterval(()=>{const d=Math.floor((Date.now()-cStart)/1000);$("ct").textContent="Terhubung "+String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},500);
 }
-async function startCall(){
-  ac();
+async function startCall(v){
+  ac();v=v===true;
   if(!otherPeer||!peer||!peer.open){toast("Teman belum online atau telepon belum siap.");return}
   if(call)return;
-  try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");return}
+  try{localS=await navigator.mediaDevices.getUserMedia(v?{audio:true,video:{facingMode:"user"}}:{audio:true})}catch(e){toast(v?"Izin kamera/mikrofon ditolak.":"Izin mikrofon ditolak.");return}
   if(call||!otherPeer||!peer||!peer.open){localS.getTracks().forEach(t=>t.stop());localS=null;return}
-  call=peer.call(otherPeer,localS);showCall("Memanggil "+(peerName||"teman")+"...",false);startRing();
+  callVid=v;call=peer.call(otherPeer,localS,{metadata:{video:v}});showCall((v?"Video call ke ":"Memanggil ")+(peerName||"teman")+"...",false);startRing();
   const c=call;
   c.on("stream",playRemote);c.on("close",endCall);c.on("error",endCall);c.on("iceStateChanged",s=>iceWatch(c,s));
   setTimeout(()=>{if(call===c&&!cStart){toast("Tidak dijawab.");endCall()}},30000);
@@ -1079,9 +1092,9 @@ async function acceptCall(){
   if(!call)return;
   ac();
   stopRing();
-  try{localS=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Izin mikrofon ditolak.");endCall();return}
+  try{localS=await navigator.mediaDevices.getUserMedia(callVid?{audio:true,video:{facingMode:"user"}}:{audio:true})}catch(e){toast(callVid?"Izin kamera/mikrofon ditolak.":"Izin mikrofon ditolak.");endCall();return}
   if(!call){localS.getTracks().forEach(t=>t.stop());localS=null;return}
-  call.answer(localS);$("acc").style.display="none";$("ct").textContent="Menghubungkan...";
+  call.answer(localS);if(callVid&&localS.getVideoTracks().length){$("lv").srcObject=localS;$("lv").style.display="block"}$("acc").style.display="none";$("ct").textContent="Menghubungkan...";
 }
 function endCall(s){
   stopRing();
@@ -1090,6 +1103,7 @@ function endCall(s){
   try{c&&c.close()}catch(e){}
   if(localS){localS.getTracks().forEach(t=>t.stop());localS=null}
   clearInterval(cT);cStart=0;$("cov").style.display="none";$("ra").srcObject=null;
+  callVid=false;$("rv").srcObject=null;$("lv").srcObject=null;$("rv").style.display=$("lv").style.display="none";$("cov").classList.remove("vid");
   pipClose();wlOff();try{navigator.mediaSession.setActionHandler("enterpictureinpicture",null)}catch(e){}
   try{if(ready&&ka)ka.play().catch(()=>{})}catch(e){}
 }
@@ -1421,8 +1435,9 @@ $("pf").onchange=e=>{
   im.onerror=()=>{URL.revokeObjectURL(u);perr("Gambar tidak bisa dibaca.")};
   im.src=u;
 };
-$("pip").onclick=pipOpen;$("callBtn").onclick=startCall;$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
+$("pip").onclick=pipOpen;$("callBtn").onclick=()=>startCall();$("vcBtn").onclick=()=>startCall(true);$("acc").onclick=acceptCall;$("hang").onclick=()=>endCall();
 $("mic").onclick=micToggle;$("rcx").onclick=()=>stopRec(false);
+$("cam").onclick=()=>{if(!localS)return;const t=localS.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$("cam").textContent=t.enabled?"📷":"🚫"};
 $("mute").onclick=()=>{if(!localS)return;const t=localS.getAudioTracks()[0];t.enabled=!t.enabled;$("mute").textContent=t.enabled?"🎙":"🔇"};
 $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,l=$("logo");l.style.setProperty("--ry",x*30+"deg");l.style.setProperty("--rx",-y*22+"deg")});
 renderChats();paintQOD();setInterval(paintQOD,60000);

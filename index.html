@@ -73,6 +73,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #gmc{display:none;width:100%;height:auto;aspect-ratio:5/3;border-radius:14px;border:1px solid var(--line);touch-action:none;background:#0b0907}
 #gpad{display:none;gap:8px;justify-content:center;flex-wrap:wrap}
 #gpad button{min-width:56px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:22px;font-weight:800;touch-action:none;user-select:none}
+#tlo,#hpo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.96);z-index:25;padding:16px;box-sizing:border-box;overflow-y:auto}
+#hpo{z-index:41;background:rgba(10,8,6,.88)}
+#tlt{display:flex;gap:6px}
+#tlt button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;font-size:13px}
+#tlt button.on{border-color:var(--orange);color:var(--orange)}
+#tlc{display:flex;flex-direction:column;gap:8px;max-height:64vh;overflow-y:auto}
+.tls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.tls div{padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;gap:2px;min-width:0}
+.tls span{font-size:11px;color:var(--muted)}.tls b{font-size:12px;word-break:break-word}
+.gin2{color:#7fe08a}.gout{color:#ff8a7a}
+.tlbar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden}
+.tlbar div{height:100%;background:var(--orange)}.tlbar div.over{background:#ff4b3b}
+.tlf{display:flex;flex-direction:column;gap:6px}
+.tlch{display:flex;flex-wrap:wrap;gap:6px}
+.tlch button{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px}
 #bgo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.96);z-index:25;padding:16px;box-sizing:border-box;overflow-y:auto}
 #bgg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .bgc{height:84px;border-radius:14px;border:2px solid var(--line);background-color:var(--panel2);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:flex-end;justify-content:flex-start;padding:8px;text-align:left}
@@ -312,6 +327,12 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
     <div class="gmv" id="gm3"><p class="or" id="gwt"></p><button class="btn alt" id="gx3">Batal</button></div>
     <div class="gmv" id="gm4"><div id="gh"></div><div id="gst"></div><div id="gmx"></div><canvas id="gmc"></canvas><div id="gpad"><button data-k="l">◀</button><button data-k="f">▲</button><button data-k="b">▼</button><button data-k="r">▶</button><button data-k="j" id="gpj">⤒</button></div><button class="btn main" id="gra" style="display:none">Main lagi</button><button class="btn alt" id="gx4">Keluar game</button></div>
   </div>
+  <div id="tlo"><div class="gmv" style="display:flex">
+    <div id="tlt"><button data-t="fin">💰 Keuangan</button><button data-t="hlt">❤️ Kesehatan</button><button data-t="hop">🌙 Harapan</button></div>
+    <div id="tlc"></div>
+    <button class="btn alt" id="tlx">Tutup</button>
+  </div></div>
+  <div id="hpo"><div class="card"><p id="hpt" style="color:var(--yellow);font-weight:800;font-size:16px"></p><p id="hpm" style="font-size:15px;color:var(--text)"></p><button class="btn main" id="hpx">Terima kasih 💛</button></div></div>
   <div id="bgo"><div class="gmv" style="display:flex">
     <p class="or"><b>🎨 Tema latar chat</b></p>
     <div class="svn">ℹ️ Tema yang dipilih berlaku untuk <b>kedua pengguna</b> di chat ini, jadi tampilannya sama di layar kamu dan temanmu.</div>
@@ -366,6 +387,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
       <button class="lad" id="lad" aria-label="Tambah teman" title="Tambah teman">＋</button>
       <div id="kmu"><button id="kmb" aria-label="Musik">🎵</button><button id="kmm" aria-label="Bisukan musik">🔊</button><div id="kmp"><div id="kmi"><div id="kmc">🎵</div><div id="kmd"><div id="kmt2"></div><div id="kma">Music Player</div></div></div><div id="kmr"><span id="kme">0:00</span><input type="range" id="kmq" min="0" max="1000" step="1" value="0" aria-label="Posisi lagu"><span id="kmz">0:00</span></div><div id="kmk"><button id="kmx" aria-label="Lagu sebelumnya">⏮</button><button id="kmy" aria-label="Putar atau jeda">▶</button><button id="kmw" aria-label="Lagu berikutnya">⏭</button></div><div id="kml"></div><div id="kmg"><input type="range" id="kmv" min="0" max="100" step="1" value="100" aria-label="Volume musik"><span id="kmn">100%</span></div></div></div>
       <button class="lad" id="gmb" aria-label="Game" title="Game">🎮</button>
+      <button class="lad" id="tlb" aria-label="Keuangan, kesehatan, harapan" title="Keuangan, Kesehatan &amp; Harapan">🧰</button>
       <button class="lad" id="svb" aria-label="Saran dan aspirasi" title="Saran & Aspirasi">💡</button>
       <button class="av me" id="lpf" type="button" aria-label="Profil" title="Profil"></button>
     </div>
@@ -1760,6 +1782,113 @@ function bgOpen(){
 }
 $("bgBtn").onclick=bgOpen;$("bgx").onclick=()=>{$("bgo").style.display="none"};
 
+/* ---------- alat: keuangan, pengingat kesehatan, pesan harapan bulanan ---------- */
+const TLM=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const HOPE=[
+  "Semoga tahun baru membawa langkah yang lebih ringan, hati yang lebih tenang, dan harapan yang tumbuh satu per satu.",
+  "Semoga bulan ini penuh kasih sayang: dari orang-orang di sekitarmu, dan dari dirimu sendiri.",
+  "Semoga kamu diberi kekuatan untuk terus belajar, bahkan di hari-hari yang terasa melelahkan.",
+  "Semoga rezekimu cukup, tenagamu terjaga, dan setiap usahamu menemukan jalannya.",
+  "Semoga bulan ini kamu dikelilingi teman yang tulus dan kabar-kabar baik.",
+  "Semoga di pertengahan tahun ini kamu bisa berhenti sejenak, bernapas, dan bangga pada perjalananmu.",
+  "Semoga kesehatanmu selalu terjaga dan hatimu lapang menghadapi apa pun yang datang.",
+  "Semoga kamu makin berani mencoba hal baru dan makin sayang pada proses yang sedang dijalani.",
+  "Semoga bulan ini membawa ketenangan, pikiran yang jernih, dan keputusan yang bijak.",
+  "Semoga kerja kerasmu mulai terlihat hasilnya, dan kamu tetap rendah hati saat meraihnya.",
+  "Semoga rasa syukurmu bertambah setiap hari, dan senyummu mudah datang di hari yang berat sekalipun.",
+  "Semoga akhir tahun ini menutup semua yang berat dengan damai dan membuka tahun depan dengan harapan baru."
+];
+let tlTab="fin";
+function tlGet(k,d){try{const v=JSON.parse(localStorage.getItem(k+"_"+cid));return v==null?d:v}catch(e){return d}}
+function tlSet(k,v){try{localStorage.setItem(k+"_"+cid,JSON.stringify(v))}catch(e){toast("Gagal menyimpan data di perangkat.")}}
+const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
+const tlId=()=>Date.now().toString(36)+uid();
+function tlOpen(t){
+  if(!authed){toast("Masuk dulu.");return}
+  lpMenu(false);$("kmu").classList.remove("open");
+  if(t)tlTab=t;
+  $("tlo").style.display="flex";tlRender();
+}
+function tlRender(){
+  document.querySelectorAll("#tlt button").forEach(b=>b.classList.toggle("on",b.dataset.t===tlTab));
+  const c=$("tlc");
+  c.innerHTML=tlTab==="fin"?tlFin():tlTab==="hlt"?tlHlt():tlHop();
+}
+function tlFin(){
+  const n=new Date(),ym=n.getFullYear()*12+n.getMonth();
+  const all=tlGet("ky_fin",[]).filter(x=>{const d=new Date(x.ts);return d.getFullYear()*12+d.getMonth()===ym}).sort((a,b)=>b.ts-a.ts);
+  let i=0,o=0;all.forEach(x=>{if(x.t==="in")i+=x.a;else o+=x.a});
+  const bud=tlGet("ky_bud",0),pc=bud>0?Math.min(100,o/bud*100):0;
+  const cats=["Makan","Transportasi","Belanja","Tagihan","Kesehatan","Hiburan","Gaji","Lainnya"];
+  let h=`<div class="or"><b>Ringkasan ${TLM[n.getMonth()]} ${n.getFullYear()}</b></div>
+  <div class="tls"><div><span>Pemasukan</span><b class="gin2">${rp(i)}</b></div><div><span>Pengeluaran</span><b class="gout">${rp(o)}</b></div><div><span>Saldo</span><b>${rp(i-o)}</b></div></div>`;
+  if(bud>0)h+=`<div class="tlbar"><div style="width:${pc}%" class="${o>bud?"over":""}"></div></div><div class="or">Anggaran ${rp(bud)} • terpakai ${Math.round(o/bud*100)}%${o>bud?" ⚠️ Melebihi anggaran!":""}</div>`;
+  h+=`<div class="tlf"><select class="field" id="tft"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option></select>
+  <select class="field" id="tfc">${cats.map(c=>`<option>${c}</option>`).join("")}</select>
+  <input class="field" id="tfa" type="number" inputmode="numeric" min="1" placeholder="Jumlah (Rp)">
+  <input class="field" id="tfn" maxlength="80" placeholder="Catatan (opsional)">
+  <button class="btn main" data-a="finadd">Tambah transaksi</button></div>
+  <div class="tlf"><input class="field" id="tfb" type="number" inputmode="numeric" min="0" placeholder="Anggaran pengeluaran bulanan (Rp)" value="${bud||""}"><button class="btn alt" data-a="finbud">Atur anggaran</button></div>`;
+  h+=all.length?all.map(x=>`<div class="svi"><div class="svh"><b>${esc(x.c)} • <span class="${x.t==="in"?"gin2":"gout"}">${x.t==="in"?"+":"-"}${rp(x.a)}</span></b><span>${esc(new Date(x.ts).toLocaleDateString("id-ID",{day:"numeric",month:"short"}))}</span><button data-a="findel" data-id="${esc(x.id)}" aria-label="Hapus">🗑</button></div>${x.n?`<div class="svp">${esc(x.n)}</div>`:""}</div>`).join(""):`<div class="or">Belum ada transaksi bulan ini.</div>`;
+  h+=`<div class="or">Data tersimpan di perangkat ini saja (tidak dikirim ke server).</div>`;
+  return h;
+}
+function tlHlt(){
+  const l=tlGet("ky_hlt",[]).sort((a,b)=>a.tm<b.tm?-1:1);
+  const pre=[["💧 Minum air","09:00"],["💊 Minum obat/vitamin","08:00"],["🏃 Olahraga","17:00"],["👀 Istirahat mata","11:00"],["😴 Waktunya tidur","22:00"]];
+  let h=`<div class="svn">ℹ️ Pengingat berbunyi dan muncul sebagai notifikasi saat aplikasi sedang terbuka. Ini pengingat umum, bukan saran medis. Untuk obat resep, ikuti anjuran dokter.</div>
+  <div class="or">Tambah cepat:</div><div class="tlch">${pre.map((p,i)=>`<button data-a="hltpre" data-i="${i}">${esc(p[0])}</button>`).join("")}</div>
+  <div class="tlf"><input class="field" id="thn" maxlength="60" placeholder="Nama pengingat"><input class="field" id="tht" type="time" value="08:00"><button class="btn main" data-a="hltadd">Tambah pengingat</button></div>`;
+  h+=l.length?l.map(r=>`<div class="svi"><div class="svh"><b>${esc(r.tm)} • ${esc(r.n)}</b><button data-a="hlttog" data-id="${esc(r.id)}">${r.on?"🔔":"🔕"}</button><button data-a="hltdel" data-id="${esc(r.id)}" aria-label="Hapus">🗑</button></div></div>`).join(""):`<div class="or">Belum ada pengingat.</div>`;
+  return h;
+}
+function tlHop(){
+  const n=new Date();
+  return `<div class="svn" style="font-size:15px;text-align:center">🌙 <b>Pesan harapan ${TLM[n.getMonth()]} ${n.getFullYear()}</b><br><br>${esc(HOPE[n.getMonth()])}</div><div class="or">Pesan baru muncul otomatis setiap bulan.</div>`;
+}
+function hltAdd(n,tm){
+  n=String(n||"").trim().slice(0,60);
+  if(!n){toast("Isi nama pengingat.");return}
+  if(!/^\d{2}:\d{2}$/.test(tm||"")){toast("Pilih jam pengingat.");return}
+  const l=tlGet("ky_hlt",[]);
+  if(l.length>=30){toast("Maksimal 30 pengingat.");return}
+  l.push({id:tlId(),n:n,tm:tm,on:true});tlSet("ky_hlt",l);tlRender();
+}
+$("tlc").onclick=e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==="finadd"){
+    const am=Math.round(Number($("tfa").value));
+    if(!(am>0&&am<=1e12)){toast("Isi jumlah yang valid.");return}
+    const l=tlGet("ky_fin",[]);
+    l.push({id:tlId(),t:$("tft").value==="in"?"in":"out",c:$("tfc").value,a:am,n:$("tfn").value.trim().slice(0,80),ts:Date.now()});
+    tlSet("ky_fin",l);tlRender();
+  }else if(a==="findel"){tlSet("ky_fin",tlGet("ky_fin",[]).filter(x=>x.id!==id));tlRender()}
+  else if(a==="finbud"){const v=Math.round(Number($("tfb").value));tlSet("ky_bud",v>0&&v<=1e12?v:0);tlRender()}
+  else if(a==="hltadd")hltAdd($("thn").value,$("tht").value);
+  else if(a==="hltpre"){const p=[["💧 Minum air","09:00"],["💊 Minum obat/vitamin","08:00"],["🏃 Olahraga","17:00"],["👀 Istirahat mata","11:00"],["😴 Waktunya tidur","22:00"]][Number(b.dataset.i)];if(p)hltAdd(p[0],p[1])}
+  else if(a==="hlttog"){const l=tlGet("ky_hlt",[]);l.forEach(r=>{if(r.id===id)r.on=!r.on});tlSet("ky_hlt",l);tlRender()}
+  else if(a==="hltdel"){tlSet("ky_hlt",tlGet("ky_hlt",[]).filter(r=>r.id!==id));tlRender()}
+};
+document.querySelectorAll("#tlt button").forEach(b=>{b.onclick=()=>{tlTab=b.dataset.t;tlRender()}});
+$("tlb").onclick=()=>tlOpen();$("tlx").onclick=()=>{$("tlo").style.display="none"};
+setInterval(()=>{
+  if(!authed||!cid)return;
+  const n=new Date(),p=x=>String(x).padStart(2,"0"),hm=p(n.getHours())+":"+p(n.getMinutes()),day=n.toDateString();
+  const l=tlGet("ky_hlt",[]),f=tlGet("ky_hlf",{});let ch=false;
+  l.forEach(r=>{if(r.on&&r.tm===hm&&f[r.id]!==day){f[r.id]=day;ch=true;toast("⏰ "+r.n);ding();notify("⏰ Pengingat kesehatan",r.n,"kyhealth")}});
+  if(ch)tlSet("ky_hlf",f);
+},15000);
+function hopeCheck(){
+  if(!authed||!cid)return;
+  const n=new Date(),key=n.getFullYear()+"-"+n.getMonth();
+  if(tlGet("ky_hopeseen","")===key)return;
+  $("hpt").textContent="Pesan harapan "+TLM[n.getMonth()]+" "+n.getFullYear();
+  $("hpm").textContent=HOPE[n.getMonth()];
+  $("hpo").style.display="flex";
+}
+$("hpx").onclick=()=>{const n=new Date();tlSet("ky_hopeseen",n.getFullYear()+"-"+n.getMonth());$("hpo").style.display="none"};
+
 /* ---------- saran & aspirasi (publik) ---------- */
 let svRef=null,svLast=0;
 function svOpen(){
@@ -1876,11 +2005,11 @@ $("lobby").addEventListener("pointermove",e=>{const r=$("lobby").getBoundingClie
 renderChats();paintQOD();setInterval(paintQOD,60000);
 if(auth)auth.onAuthStateChanged(u=>{
   if(u){
-    cid=u.uid;authed=true;loadFC();$("auth").style.display="none";if(window.kyMusic)window.kyMusic.start();
+    cid=u.uid;authed=true;loadFC();setTimeout(hopeCheck,1500);$("auth").style.display="none";if(window.kyMusic)window.kyMusic.start();
     loginInfo(u);
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
-    authed=false;svClose();stopInv();stopWatch();stopPres();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
+    authed=false;$("tlo").style.display=$("hpo").style.display="none";svClose();stopInv();stopWatch();stopPres();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
 addEventListener("pointerdown",()=>{ac()});

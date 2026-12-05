@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>kycoding</title>
+<title>kycoding v1.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff6a00">
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
@@ -73,6 +73,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #gmc{display:none;width:100%;height:auto;aspect-ratio:5/3;border-radius:14px;border:1px solid var(--line);touch-action:none;background:#0b0907}
 #gpad{display:none;gap:8px;justify-content:center;flex-wrap:wrap}
 #gpad button{min-width:56px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:22px;font-weight:800;touch-action:none;user-select:none}
+#svo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.96);z-index:25;padding:16px;box-sizing:border-box;overflow-y:auto}
+.svn{font-size:13px;line-height:1.4;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,184,0,.35);background:rgba(255,184,0,.08);color:var(--text)}
+#svt{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;resize:vertical}
+#svl{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow-y:auto}
+.svi{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.svh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.svh b{color:var(--yellow);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svh button{color:var(--muted);font-size:14px}
+.svp{margin-top:4px;font-size:14px;white-space:pre-wrap;word-break:break-word}
 #gst{text-align:center;font-weight:700}
 #gh{text-align:center;color:var(--muted);font-size:13px}
 .ub{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--orange);color:#1a0d00;font-size:12px;font-weight:800;display:inline-grid;place-items:center;flex-shrink:0;box-sizing:border-box}
@@ -285,6 +294,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
   <div class="bar2"></div>
   <div class="tag">Siap mabar untuk di gendong atau mengendong ?</div>
   <button class="enter" id="enter">klik kalo beneran siap mabar ▶</button>
+  <div class="tag" id="ver">Versi 1.1</div>
 </div>
 <div class="app">
   <div id="toast"></div>
@@ -297,6 +307,16 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
     <div class="gmv" id="gm3"><p class="or" id="gwt"></p><button class="btn alt" id="gx3">Batal</button></div>
     <div class="gmv" id="gm4"><div id="gh"></div><div id="gst"></div><div id="gmx"></div><canvas id="gmc"></canvas><div id="gpad"><button data-k="l">◀</button><button data-k="f">▲</button><button data-k="b">▼</button><button data-k="r">▶</button><button data-k="j" id="gpj">⤒</button></div><button class="btn main" id="gra" style="display:none">Main lagi</button><button class="btn alt" id="gx4">Keluar game</button></div>
   </div>
+  <div id="svo"><div class="gmv" style="display:flex">
+    <p class="or"><b>💡 Saran &amp; Aspirasi</b></p>
+    <div class="svn">ℹ️ Fitur ini untuk menyampaikan saran dan aspirasi yang bersifat <b>publik</b>. Semua pengguna yang sudah masuk dapat membaca pesanmu beserta namamu. Jangan menulis data pribadi atau rahasia.</div>
+    <textarea id="svt" maxlength="500" rows="4" placeholder="Tulis saran atau aspirasimu di sini..."></textarea>
+    <div class="or" id="svc">0/500</div>
+    <button class="btn main" id="svs">Kirim saran</button>
+    <div class="or" id="sve" style="display:none">Belum ada saran. Jadilah yang pertama!</div>
+    <div id="svl"></div>
+    <button class="btn alt" id="svx">Tutup</button>
+  </div></div>
   <div id="gin"><div class="card"><p id="gint"></p><button class="btn main" id="gok">Terima</button><button class="btn alt" id="gno">Tolak</button></div></div>
 
   <section id="auth">
@@ -335,6 +355,7 @@ button,.field,.btn,.ci,.ic,.cx,.rc,.send{transition:transform .18s ease,backgrou
       <button class="lad" id="lad" aria-label="Tambah teman" title="Tambah teman">＋</button>
       <div id="kmu"><button id="kmb" aria-label="Musik">🎵</button><button id="kmm" aria-label="Bisukan musik">🔊</button><div id="kmp"><div id="kmi"><div id="kmc">🎵</div><div id="kmd"><div id="kmt2"></div><div id="kma">Music Player</div></div></div><div id="kmr"><span id="kme">0:00</span><input type="range" id="kmq" min="0" max="1000" step="1" value="0" aria-label="Posisi lagu"><span id="kmz">0:00</span></div><div id="kmk"><button id="kmx" aria-label="Lagu sebelumnya">⏮</button><button id="kmy" aria-label="Putar atau jeda">▶</button><button id="kmw" aria-label="Lagu berikutnya">⏭</button></div><div id="kml"></div><div id="kmg"><input type="range" id="kmv" min="0" max="100" step="1" value="100" aria-label="Volume musik"><span id="kmn">100%</span></div></div></div>
       <button class="lad" id="gmb" aria-label="Game" title="Game">🎮</button>
+      <button class="lad" id="svb" aria-label="Saran dan aspirasi" title="Saran & Aspirasi">💡</button>
       <button class="av me" id="lpf" type="button" aria-label="Profil" title="Profil"></button>
     </div>
     <div id="lpm">
@@ -1677,6 +1698,50 @@ $("gra").onclick=()=>{
   db.ref("games/"+gid).update(o).catch(()=>{});
 };
 
+/* ---------- saran & aspirasi (publik) ---------- */
+let svRef=null,svLast=0;
+function svOpen(){
+  if(!authed||!db){toast("Masuk dulu untuk mengirim saran.");return}
+  lpMenu(false);$("kmu").classList.remove("open");
+  $("svo").style.display="flex";$("svl").innerHTML="";$("svt").value="";svCount();
+  if(svRef)return;
+  svRef=db.ref("saran").orderByChild("ts").limitToLast(50);
+  svRef.on("child_added",s=>{
+    const v=s.val();if(!v||$("sv_"+s.key))return;
+    const d=document.createElement("div");d.className="svi";d.id="sv_"+s.key;d.dataset.ts=v.ts||0;
+    const h=document.createElement("div");h.className="svh";
+    h.innerHTML="<b>"+esc(v.name||"Pengguna")+"</b><span>"+esc(new Date(v.ts||0).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</span>";
+    if(v.uid===cid){const x=document.createElement("button");x.textContent="🗑";x.setAttribute("aria-label","Hapus saranku");x.onclick=()=>{if(confirm("Hapus saran ini?"))db.ref("saran/"+s.key).remove().catch(e=>toast(errMsg(e)))};h.appendChild(x)}
+    const p=document.createElement("div");p.className="svp";p.textContent=v.t||"";
+    d.appendChild(h);d.appendChild(p);
+    const l=$("svl");let ref=null;
+    for(const c of l.children){if(Number(c.dataset.ts)<=Number(d.dataset.ts)){ref=c;break}}
+    l.insertBefore(d,ref);
+    $("sve").style.display="none";
+  },()=>{});
+  svRef.on("child_removed",s=>{const e=$("sv_"+s.key);if(e)e.remove();if(!$("svl").children.length)$("sve").style.display="block"},()=>{});
+  $("sve").style.display="block";
+}
+function svClose(){
+  $("svo").style.display="none";
+  if(svRef){try{svRef.off()}catch(e){}svRef=null}
+}
+function svCount(){$("svc").textContent=$("svt").value.length+"/500"}
+function svSend(){
+  const t=$("svt").value.trim();
+  if(!t){toast("Tulis sarannya dulu.");return}
+  if(!db||!authed)return;
+  if(Date.now()-svLast<15000){toast("Tunggu sebentar sebelum mengirim lagi.");return}
+  svLast=Date.now();
+  const nm=(prof.name||$("nick").value.trim()||"Pengguna").slice(0,60);
+  $("svs").disabled=true;
+  withTimeout(db.ref("saran/"+uid()+uid()).set({uid:cid,name:nm,t:t.slice(0,500),ts:Date.now()}),12000)
+    .then(()=>{$("svt").value="";svCount();toast("Saran terkirim. Terima kasih!")})
+    .catch(e=>{svLast=0;toast(errMsg(e))})
+    .then(()=>{$("svs").disabled=false});
+}
+$("svb").onclick=svOpen;$("svx").onclick=svClose;$("svs").onclick=svSend;$("svt").oninput=svCount;
+
 /* ---------- voice note ---------- */
 let rec=null,recI=null,recT=0,chunks=[];
 async function micToggle(){
@@ -1753,7 +1818,7 @@ if(auth)auth.onAuthStateChanged(u=>{
     loginInfo(u);
     loadProf().then(ok=>{if(authed&&cid===u.uid){if(ok)afterProf();else openProf(true)}});
   }else{
-    authed=false;stopInv();stopWatch();stopPres();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
+    authed=false;svClose();stopInv();stopWatch();stopPres();if(window.kyMusic)window.kyMusic.stop();$("lobby").style.display="none";$("chat").style.display="none";$("pr").style.display="none";$("auth").style.display="flex";
   }
 });else $("auth").style.display="flex";
 addEventListener("pointerdown",()=>{ac()});
